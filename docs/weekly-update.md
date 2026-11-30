@@ -43,6 +43,14 @@ Hasta el 18 nov 2026 el artefacto era la fuente de verdad. Desde que Arturo edit
 3. **official (EVENTS)** — MunchStats, necesita navegador. `https://www.munchstats.com/tournaments/`, API `fetch('/tournaments/api/<id>/all/')`. Añadir eventos nuevos de cualquier regulación de Champions (`gen9championsvgc…`; no los de Escarlata/Púrpura `gen9vgc…`), de cualquier tipo (Regional, Special, International, Worlds). Las regulaciones nuevas se añaden solas (campo `reg`, p. ej. `regmd`). En la app, el selector Events usa por defecto el último evento y deja mezclar cualquier regulación y evento, ponderando por equipos.
 4. Descartado: ranked in-game y Bo3 de Showdown.
 
+## Torneo oficial que MunchStats aún no tiene
+MunchStats tarda de 1 a 8 días en publicar un torneo. Mira siempre en https://rk9.gg/events/pokemon los torneos ya jugados (Regional, Special, International, Worlds). Si uno ha terminado y no está en MunchStats, calcúlalo desde RK9 con el navegador:
+1. Página del evento → enlace "Live Roster" de VG (id `XX002-…`). La tabla es DataTables: `$('table').DataTable().rows()` da todas las filas.
+2. Solo la división **Masters** (es lo que cuenta MunchStats; en LAI, 652 en los dos). De cada fila, la lista `/teamlist/public/<evento>/<id>`. Bajarlas con 4 en paralelo y una pausa de 120 ms.
+3. En cada lista, los 6 bloques `.pokemon` en inglés (` EN `): nombre, `[forma]` y `Held Item`. Clave: si el objeto es una megapiedra (`ITEMS[].mega` en items.js), la forma Mega; si no, el nombre + forma (`Female`→`f`, `Hisuian Form`→`hisui`, `Alolan Form`→`alola`, `Galarian Form`→`galar`, `Eternal Flower`→`eternal`, `Dusk Form`→`dusk`, `Heat Rotom`→`heat`, `Wash Rotom`→`wash`, `Super Size`→`super`; `Male`, `Masterpiece Form`, `Family of Four`, `Unremarkable Form`, `Amped Form`→ nada). Todas las claves tienen que estar en KEYS.
+4. Uso = % de equipos con esa clave (cada clave una vez por equipo), redondeado a 0,1; guardar desde 0,1 %. `teams` = equipos Masters.
+5. Añadir el evento con `src:"rk9"`. Cuando MunchStats lo publique, sustituir su `u` y `teams` por los de MunchStats (mismo `id`) y quitar `src`.
+
 ## Cambio de regulación
 Actualizar CURREG y cambiar la URL de Smogon al nuevo formato. **No borrar nunca eventos antiguos**: EVENTS guarda todos los oficiales de todas las regulaciones (unos 1,5 KB por evento).
 
@@ -72,4 +80,5 @@ Actualizar CURREG y cambiar la URL de Smogon al nuevo formato. **No borrar nunca
 - 2026-11-18 (manual): Top 30 (Regionals) añadido. Arturo pasa a editar en Claude Code; este repositorio es la fuente de verdad.
 - 2026-11-18 (manual): la tarea semanal pasa a Claude Code y deja de actualizar el artefacto.
 - 2026-11-24 (automática): online actualizado (142 eventos Limitless, 7.497 equipos, hasta 2026-11-24; 256 Pokémon). Oficial: añadido 2027 Latin America International (LAI, 2026-11-20, regmc, 652 equipos, 129 Pokémon; tipo International, no entra en el Top 30 de Regionales). Showdown sigue oct 2026 (nov aún no publicado): sets.js e items.js sin cambios. Sin descartes.
+- 2026-11-30 (manual): añadido 2027 Stuttgart Regional (STU, 2026-11-28, regmc, 982 equipos Masters, 169 Pokémon), calculado desde las listas de RK9 porque MunchStats aún no lo tenía (`src:"rk9"`). Top: Rillaboom 47,5 %, Sneasler 40,1 %, Incineroar 32,7 %, Kingambit 30,8 %, Basculegion 26 %.
 - 2026-11-30 (automática): online actualizado (138 eventos Limitless, 7.101 equipos, hasta 2026-11-29; 246 Pokémon; top 5 igual: Sneasler, Rillaboom, Incineroar, Kingambit, Charizard-Mega-Y). Oficial sin eventos nuevos desde LAI. Showdown sigue oct 2026 (nov aún no publicado): sets.js e items.js sin cambios. Sin descartes.
