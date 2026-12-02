@@ -253,6 +253,7 @@ function usOk(p,f){
   if(!f)return true;const t=uTot(p);
   return f==='a'?t>=10:f==='c'?t>=2:f==='m'?t>=0.3:f==='d'?(t>=0.1&&t<2):f==='n'?t<0.1:true;
 }
+let DEXROWS=[];
 function renderCards(){
   const q=$('#pQ').value.trim().toLowerCase(),ty=$('#pT').value,s=$('#pS').value,ab=$('#pA').value,mv=NaN,mg=$('#pM').value,fv=$('#pF').checked;
   const tierSel=$('#pU').value,hideLow=s==='use'&&tierSel!=='n';
@@ -273,14 +274,17 @@ function renderCards(){
    const dn=$('#dexNote');if(dn)dn.textContent=CHIP==='use'?'Pill = usage in the selected source: S ≥20% · A ≥10% · B ≥5% · C ≥2% · D ≥0.1%. ★ = favourite.':CHIP?'Pill = the stat you sort by. Megas show the same stat at the bottom. ★ = favourite.':'★ = favourite.'}
   $('#pCount').textContent=rows.length+' results';
   {const n=['pT','pA','pU','pM'].filter(id=>$('#'+id).value!=='').length+(SHINY?1:0),bd=$('#fBadge');bd.textContent=n;bd.classList.toggle('hide',!n)}
-  $('#cards').innerHTML=rows.map(pkCard).join('')||'<p class="note">No Pokémon match these filters.</p>';normAll();
+  DEXROWS=rows;$('#cards').innerHTML=rows.map(pkCard).join('')||'<p class="note">No Pokémon match these filters.</p>';normAll();
 }
 
 /* equal visual size for all sprites: measure opaque bbox, centre it and scale to a common size */
 const SPRN=new Map();
 function normSprite(img){
   const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)return;
-  const src=img.currentSrc||img.src;let m=SPRN.get(src);
+  const src=img.currentSrc||img.src;
+  // Showdown sprites are cross-origin without CORS: the canvas can't read them, so skip (they're already centred).
+  if(!/^(data|blob):/.test(src)&&new URL(src,location.href).origin!==location.origin)return;
+  let m=SPRN.get(src);
   if(!m){
     try{
       const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
@@ -705,10 +709,26 @@ function movesBlock(base){
 
 /* ---------- QUIZ ---------- */
 const sdU=p=>(USAGES.showdown||{})[p.k]||0;
-const POOLTH={'03':0.3,'01':0.1,all:0};
-function poolFor(sel){return sel==='all'?P:P.filter(p=>sdU(p)>=POOLTH[sel])}
-let POOLSEL='03';try{const v=localStorage.getItem('vgcPool');POOLSEL=v==='all'?'all':v==='01'?'01':'03'}catch(e){}
-let POOL=poolFor(POOLSEL);
+/* Quiz pool: any mix of usage sources (Showdown ladder, the official events ticked in the Events picker, Online), a minimum
+   usage, a type and Megas; or the exact list the Dex is showing ("Dex list"). Saved in vgcPool2. Rebuilt from the current
+   data every time, so new Pokémon, events and usage reach the quizzes on their own. */
+const PSRC=[['showdown','Showdown ladder'],['official','Official events'],['online','Online']];
+const PMIN=[['1','1%+'],['03','0.3%+'],['01','0.1%+'],['all','All Pokémon']],PMINV={'1':1,'03':.3,'01':.1,all:0};
+const PSEL=(()=>{const d={src:['showdown'],min:'03',type:'',mega:'',dex:null};
+  try{const o=JSON.parse(localStorage.getItem('vgcPool2')||'null');if(o&&typeof o==='object')Object.assign(d,o);else{const v=localStorage.getItem('vgcPool');if(v==='all'||v==='01')d.min=v}}catch(e){}
+  d.src=(Array.isArray(d.src)?d.src:[]).filter(s=>PSRC.some(x=>x[0]===s));if(!d.src.length)d.src=['showdown'];
+  if(!(d.min in PMINV))d.min='03';if(d.type&&!TYPES.includes(d.type))d.type='';if(!['','no','only'].includes(d.mega))d.mega='';if(!Array.isArray(d.dex)||!d.dex.length)d.dex=null;
+  return d})();
+const savePool=()=>{try{localStorage.setItem('vgcPool2',JSON.stringify(PSEL))}catch(e){}};
+function poolFor(s=PSEL){
+  if(s.dex){const k=new Set(s.dex),L=P.filter(p=>k.has(p.k));if(L.length)return L}
+  const th=PMINV[s.min],src=s.src.length?s.src:['showdown'];
+  return P.filter(p=>(!s.type||p.t.includes(s.type))&&(!s.mega||(s.mega==='only')===!!p.m)&&(!th||src.some(x=>((USAGES[x]||{})[p.k]||0)>=th)));
+}
+/* history/resume key: the old keys ('03','01','all' = Showdown only) stay the same */
+const poolKey=(s=PSEL)=>s.dex?'dex':(s.min==='all'?'all':(s.src.join('+')==='showdown'?'':[...s.src].sort().map(x=>x[0]).join('')+'·')+s.min)+(s.type?'·'+s.type:'')+(s.mega?'·mega-'+s.mega:'');
+const poolLbl=(s=PSEL)=>s.dex?'Dex list':[s.min==='all'?'All Pokémon':s.src.map(x=>({showdown:'Showdown',official:'Official',online:'Online'})[x]).join(' + ')+' '+PMIN.find(x=>x[0]===s.min)[1],s.type,s.mega==='no'?'no Megas':s.mega==='only'?'only Megas':''].filter(Boolean).join(' · ');
+let POOL=poolFor();
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function pickN(arr,n,ok=()=>true,avoid=[]){
@@ -815,7 +835,7 @@ G.moves=[
    return{prompt:`Which of these moves can ${esc(p.n)} learn?`,ik:p.k,opts:[opt(mvName(c),1),...no.map(([m])=>opt(mvName(m),0))],compact:1,explain:`${esc(c.n)}: ${esc(c.d)}`}}
 ];
 /* ---- engine ---- */
-const QZ={sec:'mixed',mode:'inf',cur:null,done:false,streak:0,run:null,adv:0,timer:0,focus:null,
+const QZ={sec:'mixed',mode:'inf',cur:null,done:false,streak:0,run:null,adv:0,timer:0,focus:null,tc:(t=>({side:t&&t.side==='def'?'def':'atk',type:t&&TYPES.includes(t.type)?t.type:''}))(LS.get('vgcTc',null)),
   stats:LS.get('vgcQuiz2',{}),missed:LS.get('vgcMissed',[]),daily:LS.get('vgcDaily',{last:'',streak:0,best:0,scores:{}}),hist:LS.get('vgcHist',{}),view:'menu'};
 const qkey=q=>q.type==='custom'?q.key:q.prompt+'|'+(q.type==='num'?q.answer:(q.opts.find(o=>o.ok)||{}).html);
 const saveQ=()=>{LS.set('vgcHist',QZ.hist);LS.set('vgcQuiz2',QZ.stats);LS.set('vgcMissed',QZ.missed.slice(-300))};
@@ -863,12 +883,22 @@ function natureQ(n){
        if(!eu)$('#nNeu').classList.add('right');else if(sel.z)$('#nNeu').classList.add('wrong');
        finishQ(ok,`${n[0]} (${ESN('n',n[0])}): ${natFx(n)}.`)})}};
 }
-const SPECNAME={sp_s0:'Speed · 0 SP',sp_s32:'Speed · 32 SP',sp_s32p:'Speed · 32 SP +',sp_tatk:'Type chart · Attack · 324',sp_tdef:'Type chart · Defence · 324',sp_nat:'Natures · 25'};
-const SPECM=Object.keys(SPECNAME),FIXEDM=['review','daily','focus','top30',...SPECM];
-const SECM=['inf','r20','r50','r100','time'],TRACKM=['daily','r20','r50','r100','top30',...SPECM],POOLM=['inf','r20','r50','r100','time','sp_s0','sp_s32','sp_s32p'];
+const SPECNAME={sp_s0:'Speed · 0 SP',sp_s32:'Speed · 32 SP',sp_s32p:'Speed · 32 SP +',sp_nat:'Natures · '+NATS.length};
+/* Type chart quizzes: Attack or Defence, every type or one type; Endless (random, no end) or Full (each pair once, tracked).
+   Full modes: sp_tatk / sp_tdef (all types, old keys kept) and sp_tatk.Fire …; Endless: tinf_atk, tinf_def.Fire … */
+const TCRE=/^(sp_t|tinf_)(atk|def)(?:\.([A-Za-z]+))?$/;
+const tcParse=m=>{const x=TCRE.exec(m||'');return x&&(!x[3]||TYPES.includes(x[3]))?{fix:x[1]==='sp_t',side:x[2],type:x[3]||''}:null};
+const tcMode=(fix,side,type)=>(fix?'sp_t':'tinf_')+side+(type?'.'+type:'');
+const tcPairs=c=>c.type?TYPES.map(o=>c.side==='atk'?[c.type,o]:[o,c.type]):TYPES.flatMap(a=>TYPES.map(d=>[a,d]));
+const tcName=c=>`Type chart · ${c.side==='atk'?'Attack':'Defence'}${c.type?' · '+c.type:''} · ${c.fix?tcPairs(c).length:'Endless'}`;
+const isSpec=m=>!!SPECNAME[m]||!!(tcParse(m)||{}).fix;
+const isTinf=m=>{const c=tcParse(m);return !!c&&!c.fix};
+const SPECM=Object.keys(SPECNAME),FIXEDM=['review','daily','focus','top30'];
+const SECM=['inf','r20','r50','r100','time'],TRACKM=['daily','r20','r50','r100','top30'],POOLM=['inf','r20','r50','r100','time','sp_s0','sp_s32','sp_s32p'];
 const RANDN={r20:20,r50:50,r100:100};
 const MODENAME={inf:'Endless',r20:'Random 20',r50:'Random 50',r100:'Random 100',time:'60 seconds',review:'Review mistakes',daily:'Daily challenge',focus:'Focus quiz',top30:'Top 30 · Official',...SPECNAME};
-const histKey=m=>SPF[m]?m+'|'+POOLSEL:m;
+const modeName=m=>{const c=tcParse(m);return c?tcName(c):MODENAME[m]||''};
+const histKey=m=>SPF[m]?m+'|'+poolKey():m;
 const hist=m=>QZ.hist[histKey(m)]||[];
 function spark(a,w,hh,big){
   if(!a.length||(!big&&a.length<2))return '';
@@ -879,19 +909,19 @@ function spark(a,w,hh,big){
 const fmtD=t=>{const d=new Date(t);return d.getDate()+'/'+(d.getMonth()+1)};
 const hyd=q=>{if(q&&q.rb&&q.rb[0]==='nat'){const n=NATS.find(x=>x[0]===q.rb[1]);return n?natureQ(n):null}return q};
 /* Long quizzes left half-way are saved after every answer and can be continued later (localStorage vgcRuns). */
-const SAVEM=()=>[...SPECM,'top30','daily','r20','r50','r100'];
+const saveM=m=>isSpec(m)||['top30','daily','r20','r50','r100'].includes(m);
 let RUNS=LS.get('vgcRuns',{});for(const k in RUNS){const s=RUNS[k];if(!s||!s.m||(s.m==='daily'&&s.day!==todayStr()))delete RUNS[k]}
 const qSer=q=>q.type==='custom'?(q.rb?{type:'custom',rb:q.rb,key:q.key,sec:q.sec,prompt:q.prompt}:null):Object.assign(JSON.parse(JSON.stringify(q)),{order:null});
 function saveRuns(){try{localStorage.setItem('vgcRuns',JSON.stringify(RUNS))}catch(e){const ks=Object.keys(RUNS).sort((a,b)=>RUNS[a].t-RUNS[b].t);while(ks.length>1){delete RUNS[ks.shift()];try{localStorage.setItem('vgcRuns',JSON.stringify(RUNS));return}catch(x){}}}}
 function saveRun(){
-  const m=QZ.mode,r=QZ.run,k=QZ.runKey;if(!r||!k||!SAVEM().includes(m))return;
+  const m=QZ.mode,r=QZ.run,k=QZ.runKey;if(!r||!k||!saveM(m))return;
   const last=r.queue?r.qi>=r.queue.length:r.n>=r.total;
-  if(last||!r.n)delete RUNS[k];else RUNS[k]={m,t:Date.now(),day:m==='daily'?todayStr():'',n:r.n,ok:r.ok,total:r.total,queue:r.queue?r.queue.slice(r.qi).map(qSer).filter(Boolean):null,wrong:r.wrong.map(qSer).filter(Boolean)};
+  if(last||!r.n)delete RUNS[k];else RUNS[k]={m,t:Date.now(),pl:SPF[m]?poolLbl():'',day:m==='daily'?todayStr():'',n:r.n,ok:r.ok,total:r.total,queue:r.queue?r.queue.slice(r.qi).map(qSer).filter(Boolean):null,wrong:r.wrong.map(qSer).filter(Boolean)};
   saveRuns();
 }
 function startRun(mode,k,resume){
   clearInterval(QZ.timer);clearTimeout(QZ.adv);
-  QZ.runKey=SAVEM().includes(mode)?(resume||histKey(mode)):null;const sv=resume&&RUNS[resume];
+  QZ.runKey=saveM(mode)?(resume||histKey(mode)):null;const sv=resume&&RUNS[resume];
   if(!resume&&QZ.runKey&&RUNS[QZ.runKey]){delete RUNS[QZ.runKey];saveRuns()}
   QZ.mode=mode;QZ.streak=0;QZ.done=false;QZ.focus=mode==='focus'?k:null;QZ.view='play';QZ.kb=false;
   const r={n:0,ok:0,qi:0,wrong:[],total:Infinity,queue:null,left:60,seen:new Set(),rec:0};
@@ -900,7 +930,7 @@ function startRun(mode,k,resume){
   if(mode==='daily'){r.queue=dailyQs();r.total=DAILY_N}
   if(mode==='focus'){r.queue=focusQs(k);r.total=8}
   if(SPF[mode]){r.queue=shuffle(POOL).map(p=>speedNumQ(p,mode));r.total=r.queue.length}
-  if(mode==='sp_tatk'||mode==='sp_tdef'){const atk=mode==='sp_tatk';r.queue=shuffle(TYPES.flatMap(a=>TYPES.map(d=>typeQ(a,d,atk))));r.total=r.queue.length}
+  {const c=tcParse(mode);if(c&&c.fix){r.queue=shuffle(tcPairs(c)).map(([a,d])=>typeQ(a,d,c.side==='atk'));r.total=r.queue.length}}
   if(mode==='sp_nat'){r.queue=shuffle(NATS).map(natureQ);r.total=r.queue.length}
   if(mode==='top30'){r.queue=top30Qs();r.total=r.queue.length}
   if(sv){r.n=sv.n;r.ok=sv.ok;r.total=sv.total;r.queue=sv.queue?sv.queue.map(hyd).filter(Boolean):null;r.qi=0;r.wrong=(sv.wrong||[]).map(hyd).filter(Boolean)}
@@ -913,18 +943,18 @@ function startFocus(k){DONE.quiz=1;showTab('quiz');startRun('focus',k)}
 function showQMenu(){
   clearInterval(QZ.timer);clearTimeout(QZ.adv);QZ.view='menu';
   $('#qMenu').classList.remove('hide');$('#qPlay').classList.add('hide');
-  $('#qMenuPool').appendChild($('#qPoolRow'));renderQMenu();
+  $('#qMenuPool').appendChild($('#qPoolRow'));renderPoolRow();renderQMenu();
 }
 function dAvg(){const v=Object.values(QZ.daily.scores||{});return v.length?Math.round(v.reduce((a,b)=>a+b,0)/(v.length*DAILY_N)*100):null}
 function flame(n,avg){return `<span class="flame${n?'':' off'}" title="Daily streak and average score"><i>🔥</i>${n}<small>day${n===1?'':'s'}</small>${avg!==null?`<em>${avg}% avg</em>`:''}</span>`}
 function renderQMenu(){
   const d=QZ.daily,t=todayStr(),doneToday=d.scores[t]!==undefined,live=d.last===t||d.last===todayStr(-1)?d.streak:0;
-  const nm=QZ.missed.length,np=POOL.length;
+  const nm=QZ.missed.length,np=POOL.length,tc=QZ.tc,tcFix=tcMode(true,tc.side,tc.type),tcN=tcPairs({type:tc.type}).length;
   const st=m=>{const a=hist(m);if(!a.length)return '<span class="st">No attempts yet</span>';const l=a[a.length-1].pc,b=Math.max(...a.map(x=>x.pc)),pv=a.length>1?a[a.length-2].pc:null,dl=pv===null?null:l-pv;
     return `<span class="qsc"><small>Last</small><b>${l}%</b>${dl===null?'<em>first try</em>':`<em class="${dl>0?'up':dl<0?'dn':''}">${dl>0?'▲ +'+dl:dl<0?'▼ '+dl:'= same'}</em>`}<i>best ${b}% · ${a.length} ${a.length>1?'tries':'try'}</i>${a.length>1?spark(a.slice(-10),90,26):''}</span>`};
-  const T=(m,c,big,title,sub,extra='',cls='')=>{const sk=SAVEM().includes(m)?histKey(m):'',sv=sk&&RUNS[sk];return `<button class="qt ${cls}" data-m="${m}"${sv?` data-resume="${sk}"`:''} style="--c:${c}"><span class="big">${big}</span><b>${title}</b><small>${sub}</small>${sv?`<span class="qrun">▶ Continue · ${sv.n}/${sv.total}</span>`:''}${extra}</button>`};
+  const T=(m,c,big,title,sub,extra='',cls='')=>{const sk=saveM(m)?histKey(m):'',sv=sk&&RUNS[sk];return `<button class="qt ${cls}" data-m="${m}"${sv?` data-resume="${sk}"`:''} style="--c:${c}"><span class="big">${big}</span><b>${title}</b><small>${sub}</small>${sv?`<span class="qrun">▶ Continue · ${sv.n}/${sv.total}</span>`:''}${extra}</button>`};
   const ip=Object.entries(RUNS).sort((a,b)=>b[1].t-a[1].t);
-  const inprog=ip.length?`<div class="qgrp">In progress · continue where you left off</div><div class="qruns">${ip.map(([k,s])=>`<div class="qrunrow"><div><b>${esc(MODENAME[s.m]||s.m)}${k.includes('|')?` <small>(pool ${esc(k.split('|')[1])})</small>`:''}</b><span>${s.n} / ${s.total} answered · ${s.ok} correct · ${fmtD(s.t)}</span><i style="width:${Math.round(s.n/s.total*100)}%"></i></div><button class="btn primary" data-resume="${esc(k)}">Continue</button><button class="btn" data-restart="${esc(k)}">Start over</button></div>`).join('')}</div>`:'';
+  const inprog=ip.length?`<div class="qgrp">In progress · continue where you left off</div><div class="qruns">${ip.map(([k,s])=>`<div class="qrunrow"><div><b>${esc(modeName(s.m)||s.m)}${k.includes('|')?` <small>(pool ${esc(s.pl||k.split('|')[1])})</small>`:''}</b><span>${s.n} / ${s.total} answered · ${s.ok} correct · ${fmtD(s.t)}</span><i style="width:${Math.round(s.n/s.total*100)}%"></i></div><button class="btn primary" data-resume="${esc(k)}">Continue</button><button class="btn" data-restart="${esc(k)}">Start over</button></div>`).join('')}</div>`:'';
   $('#qMenuBody').innerHTML=inprog+`
    <div class="qgrp">Daily</div>
    <div class="qtiles">${T('daily','#ffb02e','20',`Daily challenge ${flame(live,dAvg())}`,`${doneToday?`Done today: ${d.scores[t]}/20`:'6 speed · 8 Pokémon and types · 2 abilities · 2 moves · 1 item · 1 nature'}`,st('daily'),'wide')}</div>
@@ -943,26 +973,33 @@ function renderQMenu(){
     ${T('sp_s0','#ff4fa8',np,'Speed · 0 SP','Every Pokémon in the pool',st('sp_s0'),'wide')}
     ${T('sp_s32','#ff4fa8',np,'Speed · 32 SP','Every Pokémon in the pool',st('sp_s32'),'wide')}
     ${T('sp_s32p','#ff4fa8',np,'Speed · 32 SP +','Every Pokémon in the pool',st('sp_s32p'),'wide')}
-    ${T('sp_tatk','#ff9a4a',324,'Type chart · Attack','All 18×18: how much damage each type deals, random order',st('sp_tatk'),'wide')}
-    ${T('sp_tdef','#ff7a3a',324,'Type chart · Defence','All 18×18: how much damage each type takes, random order',st('sp_tdef'),'wide')}
-    ${T('sp_nat','#2fd0a0',25,'Natures','All 25 natures',st('sp_nat'),'wide')}
+    ${T('sp_nat','#2fd0a0',NATS.length,'Natures',`All ${NATS.length} natures`,st('sp_nat'),'wide')}
+   </div>
+   <div class="qgrp">Type chart</div>
+   <div class="tcbox">
+    <div class="gchips" role="group" aria-label="Attack or defence">${[['atk','Attack'],['def','Defence']].map(([k,l])=>`<button type="button" class="gchip" data-tcside="${k}" aria-pressed="${tc.side===k}">${l}</button>`).join('')}</div>
+    <div class="tcchips" role="group" aria-label="Type"><button type="button" class="gchip" data-tct="" aria-pressed="${!tc.type}">All types</button>${TYPES.map(t=>`<button type="button" class="gchip tct" data-tct="${t}" style="--tc:${TCOL[t]}" aria-pressed="${tc.type===t}">${t}</button>`).join('')}</div>
+    <div class="qtiles">
+     ${T(tcMode(false,tc.side,tc.type),'#ff9a4a','∞','Endless',`Random ${tc.type?tc.type+' ':''}matchups: damage ${tc.side==='atk'?'dealt':'taken'}, no end`)}
+     ${T(tcFix,'#ff7a3a',tcN,'Full',tc.type?`${tc.type} ${tc.side==='atk'?'attacking':'defending against'} all ${TYPES.length} types once`:`All ${TYPES.length}×${TYPES.length} pairs once, random order`,st(tcFix))}
+    </div>
    </div>`;
 }
 function renderQuizUI(){
   const m=QZ.mode;
   $('#qMenu').classList.add('hide');$('#qPlay').classList.remove('hide');
-  $('#qPoolSlot').appendChild($('#qPoolRow'));$('#qPool').value=POOLSEL;
+  $('#qPoolSlot').appendChild($('#qPoolRow'));renderPoolRow();
   $('#qPoolRow').classList.toggle('hide',!POOLM.includes(m));
-  $('#qTitle').textContent=MODENAME[m]||'';
+  $('#qTitle').textContent=modeName(m);
   $('#qRestart').classList.toggle('hide',m==='daily');$('#qRestart').textContent='↻ Restart';
   $('#qSec').classList.toggle('hide',!SECM.includes(m));
   $('#qSec').innerHTML=SECS.map(([k,l])=>`<button class="gchip" data-s="${k}" aria-pressed="${k===QZ.sec}">${l}</button>`).join('');
-  $('.stats',$('#qPlay')).classList.toggle('hide',SPECM.includes(m)||m==='daily'||m==='top30');
+  $('.stats',$('#qPlay')).classList.toggle('hide',isSpec(m)||isTinf(m)||m==='daily'||m==='top30');
   $('#qReset').classList.toggle('hide',!SECM.includes(m));
   $('#qBanner').innerHTML=m==='daily'?`<div class="banner">Daily challenge · 20 questions, the same for everyone today ${flame(QZ.daily.last===todayStr()||QZ.daily.last===todayStr(-1)?QZ.daily.streak:0,dAvg())}</div>`
     :m==='top30'?`<div class="banner">Top 30 · ${QZ.run.total} questions about the 30 most used Pokémon (${esc((SRC.official||{}).sample||'')}). Sets and spreads: Smogon ladder.</div>`
     :m==='focus'?`<div class="banner">Focus quiz: ${esc((BYK[QZ.focus]||{}).n||'')}</div>`
-    :SPF[m]?`<div class="banner">${QZ.run.total} Pokémon · pool ${$('#qPool').selectedOptions[0].textContent}. No base Speed shown: recall the number.</div>`
+    :SPF[m]?`<div class="banner">${QZ.run.total} Pokémon · pool ${esc(poolLbl())}. No base Speed shown: recall the number.</div>`
     :SECM.includes(m)&&QZ.sec==='mixed'&&m!=='time'?`<div class="note" style="margin:0 0 8px">Adaptive: sections you miss more often come up more often.</div>`:'';
   qStats();
 }
@@ -972,6 +1009,10 @@ function qStats(){
   const best=(QZ.stats[QZ.sec==='mixed'?'_all':QZ.sec]||{}).best||0;
   $('#qOk').textContent=ok;$('#qN').textContent=n;$('#qAcc').textContent=n?Math.round(ok/n*100)+'%':'–';$('#qS').textContent=QZ.streak;$('#qB').textContent=best;
 }
+/* Endless type chart: random pair, no repeat until every pair of the set has come up */
+function tinfQ(){const c=tcParse(QZ.mode),r=QZ.run,L=tcPairs(c),id=([a,d])=>a+'>'+d;
+  let left=L.filter(x=>!r.seen.has(id(x)));if(!left.length){r.seen.clear();left=L.filter(x=>id(x)!==r.lastTc)}
+  const x=rnd(left);r.seen.add(id(x));r.lastTc=id(x);return typeQ(x[0],x[1],c.side==='atk')}
 function freshQ(){
   // random question not asked yet in this run; mistakes are never re-injected here (they go to Review mistakes)
   const r=QZ.run;let q=null;
@@ -982,7 +1023,7 @@ function newQ(){
   clearTimeout(QZ.adv);const r=QZ.run;
   if(r.queue?r.qi>=r.queue.length:r.n>=r.total){renderResult();return}
   QZ.done=false;
-  let q=r.queue?r.queue[r.qi]:freshQ();
+  let q=r.queue?r.queue[r.qi]:isTinf(QZ.mode)?tinfQ():freshQ();
   if(!q){renderResult();return}
   q.order=q.keepOrder&&q.opts?q.opts.map((_,i)=>i):null;
   QZ.cur=q;drawQ();
@@ -990,7 +1031,7 @@ function newQ(){
 function drawQ(){
   const q=QZ.cur,r=QZ.run;
   const prog=r.total===Infinity?(QZ.mode==='time'?`<span id="qTimer" class="timer">${r.left}s</span>`:''):(q.rt?`<span class="chip plain w">Retry</span>`:`<span class="chip plain">Question ${Math.min(r.n+1,r.total)} / ${r.total}</span>`);
-  let h=`<div class="qmeta">${prog}${QZ.mode==='time'||SPECM.includes(QZ.mode)?` <span class="chip plain">${r.ok} correct</span>`:''}${q.retry&&!q.rt?' <span class="chip plain w">Retry</span>':''}</div><p class="qq">${q.prompt}</p>`;
+  let h=`<div class="qmeta">${prog}${QZ.mode==='time'||isSpec(QZ.mode)||isTinf(QZ.mode)?` <span class="chip plain">${r.ok} correct</span>`:''}${q.retry&&!q.rt?' <span class="chip plain w">Retry</span>':''}</div><p class="qq">${q.prompt}</p>`;
   if(q.ik&&BYK[q.ik])h+=q.type==='num'?`<div class="qpr"><img class="qimg" src="${BYK[q.ik].img}" alt=""><div class="qside" id="qSide"></div></div>`:`<img class="qimg" src="${BYK[q.ik].img}" alt="">`;
   if(q.type==='custom'){h+=q.html}
   else if(q.type!=='num'){
@@ -1041,7 +1082,7 @@ function finishQ(ok,msg){
   fbOut(q,ok,msg);
   if(q.type==='num'){$('#qGo').textContent=last?'See result':'Next';if(QZ.kb)$('#qIn').focus({preventScroll:true})}
   else{$('#qNext').innerHTML=`<button class="btn primary" id="qNb">${last?'See result':'Next'}</button>`;$('#qNb').addEventListener('click',newQ);$('#qNb').focus()}
-  if(SPECM.includes(QZ.mode)&&ok&&!last)QZ.adv=setTimeout(newQ,550);
+  if((isSpec(QZ.mode)||isTinf(QZ.mode))&&ok&&!last)QZ.adv=setTimeout(newQ,550);
 }
 function answerMC(i){
   if(QZ.done)return;const q=QZ.cur;
@@ -1065,7 +1106,7 @@ function renderResult(){
   if(m==='daily'&&done&&!r.rec)recordDaily(r.ok);
   const pc=r.n?Math.round(r.ok/r.n*100):0;
   let hh='';
-  if(TRACKM.includes(m)&&done){
+  if((TRACKM.includes(m)||isSpec(m))&&done){
     const k=histKey(m);
     if(!r.rec){(QZ.hist[k]=QZ.hist[k]||[]).push({t:Date.now(),ok:r.ok,n:r.n,pc});QZ.hist[k]=QZ.hist[k].slice(-30);saveQ()}
     r.rec=1;
@@ -1075,7 +1116,7 @@ function renderResult(){
   const list=r.wrong.slice(0,10).map(q=>q.type==='custom'?`<li>${strip(q.prompt).slice(0,90)}</li>`:`<li>${strip(q.prompt).slice(0,90)} → <b>${esc(strip(q.type==='num'?q.answer:(q.opts.find(o=>o.ok)||{}).html))}</b></li>`).join('');
   const again=['review','daily','focus'].includes(m)?'inf':m;
   $('#qNumRow').classList.add('hide');$('#qFb').innerHTML='';$('#qNext').innerHTML='';
-  $('#qArea').innerHTML=`<div class="result"><small>${MODENAME[m]||'Round'}</small><div class="score">${r.ok}<span>/${r.n}</span></div><p class="note">${m==='daily'?`<b>${DAILY_MSG[Math.round(Math.min(DAILY_N,r.ok)/DAILY_N*10)]}</b><br>Streak: ${QZ.daily.streak} day${QZ.daily.streak===1?'':'s'}${QZ.daily.best?` · best ${QZ.daily.best}`:''}`:`${pc}% correct`}${m==='review'&&!r.total?' · no mistakes saved. Nothing to review.':''}</p>
+  $('#qArea').innerHTML=`<div class="result"><small>${modeName(m)||'Round'}</small><div class="score">${r.ok}<span>/${r.n}</span></div><p class="note">${m==='daily'?`<b>${DAILY_MSG[Math.round(Math.min(DAILY_N,r.ok)/DAILY_N*10)]}</b><br>Streak: ${QZ.daily.streak} day${QZ.daily.streak===1?'':'s'}${QZ.daily.best?` · best ${QZ.daily.best}`:''}`:`${pc}% correct`}${m==='review'&&!r.total?' · no mistakes saved. Nothing to review.':''}</p>
    ${hh}${list?`<h3 class="h">What you missed${r.wrong.length>10?` (first 10 of ${r.wrong.length})`:''}</h3><ul class="misses">${list}</ul>`:''}
    <div class="row" style="margin-top:14px">${['daily','focus','review'].includes(m)?'':`<button class="btn primary" data-m="${again}">Play again</button>`}<button class="btn ${['daily','focus','review'].includes(m)?'primary':''}" data-back="1">Quiz menu</button>${QZ.missed.length&&m!=='review'?`<button class="btn" data-m="review">Review mistakes (${QZ.missed.length})</button>`:''}</div></div>`;
   qStats();
@@ -1087,6 +1128,7 @@ $('#qArea').addEventListener('click',e=>{
 });
 $('#qSec').addEventListener('click',e=>{const b=e.target.closest('.gchip');if(!b)return;QZ.sec=b.dataset.s;startRun(FIXEDM.includes(QZ.mode)?'inf':QZ.mode)});
 $('#qMenu').addEventListener('click',e=>{
+  const ts=e.target.closest('[data-tcside],[data-tct]');if(ts){if(ts.dataset.tcside)QZ.tc.side=ts.dataset.tcside;else QZ.tc.type=ts.dataset.tct;LS.set('vgcTc',QZ.tc);renderQMenu();return}
   const rs=e.target.closest('[data-restart]');if(rs){const s=RUNS[rs.dataset.restart];if(!s)return;delete RUNS[rs.dataset.restart];saveRuns();startRun(s.m);return}
   const re=e.target.closest('[data-resume]');if(re&&RUNS[re.dataset.resume]){startRun(RUNS[re.dataset.resume].m,null,re.dataset.resume);return}
   const b=e.target.closest('[data-m]');if(b)startRun(b.dataset.m)});
@@ -1113,7 +1155,45 @@ document.addEventListener('keydown',e=>{
 });
 
 
-$('#qPool').addEventListener('change',e=>{POOLSEL=e.target.value;try{localStorage.setItem('vgcPool',POOLSEL)}catch(x){}POOL=poolFor(POOLSEL);if(QZ.view==='play'&&POOLM.includes(QZ.mode))startRun(QZ.mode);else if(QZ.view==='menu')renderQMenu()});
+/* Pool picker: changes go to a draft (count updates live, nothing moves); "Use this pool" applies it. */
+let PDR=null;
+function renderPoolRow(){
+  const row=$('#qPoolRow');PDR=null;
+  row.innerHTML=`<button type="button" class="btn qpbtn" id="qPoolBtn" aria-expanded="false"><span class="note">Pokémon pool</span> <b>${esc(poolLbl())}</b> <small>${POOL.length} Pokémon</small> ▾</button><div class="qppanel hide" id="qPoolPanel"></div>`;
+}
+function poolPanel(){
+  const d=PDR,srcNote={showdown:(SRC.showdown||{}).date||'',online:'last 30 days',official:''};
+  return `${d.dex?`<div class="qpdex"><b>Dex list</b><span>${poolFor(d).length} forms you filtered in the Dex.</span><button type="button" class="btn" data-pdex>Use usage filters instead</button></div>`:`
+   <div class="qpg"><b>Usage from</b><small>Mix any. A Pokémon is in if it reaches the minimum in at least one.</small><div class="gchips">${PSRC.map(([k,l])=>`<label class="qpc"><input type="checkbox" data-psrc="${k}"${d.src.includes(k)?' checked':''}> ${l}${srcNote[k]?` <small>${esc(srcNote[k])}</small>`:''}</label>`).join('')}</div>
+    <div class="qpev${d.src.includes('official')?'':' hide'}" data-evp="quiz">${evPickHTML('quiz')}</div></div>
+   <div class="qpg"><b>Minimum usage</b><div class="gchips">${PMIN.map(([k,l])=>`<button type="button" class="gchip" data-pmin="${k}" aria-pressed="${d.min===k}">${l}</button>`).join('')}</div></div>
+   <div class="qpg qprow"><label><b>Type</b><select data-ptype><option value="">Any type</option>${TYPES.map(t=>`<option${d.type===t?' selected':''}>${t}</option>`).join('')}</select></label><label><b>Megas</b><select data-pmega><option value="">Include</option><option value="no"${d.mega==='no'?' selected':''}>Without Megas</option><option value="only"${d.mega==='only'?' selected':''}>Only Megas</option></select></label></div>`}
+   <div class="evf"><span class="note" id="qPoolN"></span><button type="button" class="btn primary" data-pgo>Use this pool</button></div>`;
+}
+function poolCount(){const p=$('#qPoolPanel');if(!p||!PDR)return;const n=poolFor(PDR).length,ok=n>0&&(PDR.dex||PDR.src.length);p.querySelector('#qPoolN').textContent=PDR.src.length||PDR.dex?n+' Pokémon':'Tick at least one source';p.querySelector('[data-pgo]').disabled=!ok}
+function openPoolPanel(){PDR=JSON.parse(JSON.stringify(PSEL));const p=$('#qPoolPanel');p.innerHTML=poolPanel();p.classList.remove('hide');$('#qPoolBtn').setAttribute('aria-expanded','true');p.querySelectorAll('[data-mixed]').forEach(c=>c.indeterminate=true);poolCount()}
+function applyPool(){
+  Object.assign(PSEL,PDR);if(!PSEL.dex)PSEL.dex=null;savePool();POOL=poolFor();renderPoolRow();
+  if(QZ.view==='play'&&POOLM.includes(QZ.mode))startRun(QZ.mode);else if(QZ.view==='menu')renderQMenu();
+}
+$('#qPoolRow').addEventListener('click',e=>{
+  if(e.target.closest('#qPoolBtn')){if($('#qPoolPanel').classList.contains('hide'))openPoolPanel();else renderPoolRow();return}
+  if(!PDR)return;
+  if(e.target.closest('[data-pgo]')){applyPool();return}
+  if(e.target.closest('[data-pdex]')){PDR.dex=null;const p=$('#qPoolPanel');p.innerHTML=poolPanel();poolCount();return}
+  const mn=e.target.closest('[data-pmin]');if(mn){PDR.min=mn.dataset.pmin;$$('#qPoolPanel [data-pmin]').forEach(b=>b.setAttribute('aria-pressed',b===mn));poolCount()}
+});
+$('#qPoolRow').addEventListener('change',e=>{
+  if(!PDR)return;const t=e.target;
+  if(t.dataset.psrc){PDR.src=PSRC.map(x=>x[0]).filter(k=>$('#qPoolPanel [data-psrc="'+k+'"]').checked);$('#qPoolPanel .qpev').classList.toggle('hide',!PDR.src.includes('official'))}
+  else if(t.matches('[data-ptype]'))PDR.type=t.value;else if(t.matches('[data-pmega]'))PDR.mega=t.value;else return;
+  poolCount();
+});
+/* Dex → "Quiz this list": the quiz pool becomes exactly the forms the Dex is showing (with their Megas). */
+$('#pQuizList').addEventListener('click',()=>{
+  const mg=$('#pM').value,keys=[...new Set(DEXROWS.flatMap(p=>[p.k,...(mg==='o'||mg==='n'?[]:(MEGAS[p.k]||[]).map(m=>m.k))]))];
+  if(!keys.length)return;PSEL.dex=keys;savePool();POOL=poolFor();DONE.quiz=1;showTab('quiz');showQMenu();
+});
 /* ---------- HOME ---------- */
 const ICONS={"home": "<path d=\"M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/>", "dex": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "moves": "<path d=\"M13 2L4 14h7l-1 8 9-12h-7z\"/>", "speed": "<path d=\"M4 18a8 8 0 1 1 16 0\"/><path d=\"M12 18l4-6\"/>", "types": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"2\"/>", "abilities": "<path d=\"M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z\"/>", "natures": "<path d=\"M5 19c0-9 6-14 15-14 0 9-5 15-14 15\"/><path d=\"M5 19l8-8\"/>", "quiz": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>", "more": "<circle cx=\"5\" cy=\"12\" r=\"1.3\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/><circle cx=\"19\" cy=\"12\" r=\"1.3\"/>"};
 ICONS.calc='<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/>';ICONS.teams='<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c0-3 2.5-5 5-5s5 2 5 5M11 19c0-3 2.5-5 5-5s5 2 5 5"/>';ICONS.items='<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>';
@@ -1165,7 +1245,7 @@ renderCards();
 (function(){const h=location.hash.slice(1);showTab(TABS.includes(h)?h:'home')})();
 
 $('#pSrc').value=SRCK;renderEvPick();
-function applySrc(){U=USAGES[SRCK]||{};POOL=poolFor(POOLSEL);const n=$('#srcNote');if(n)n.textContent=(SRC[SRCK].sample||'')+' · '+(SRC[SRCK].note||'');const f=$('#fOff');if(f)f.style.display=SRCK==='official'?'':'none'}
+function applySrc(){U=USAGES[SRCK]||{};POOL=poolFor();poolCount();if(typeof QZ!=='undefined'&&QZ.view==='menu'&&!$('#tab-quiz').classList.contains('hide'))renderQMenu();const n=$('#srcNote');if(n)n.textContent=(SRC[SRCK].sample||'')+' · '+(SRC[SRCK].note||'');const f=$('#fOff');if(f)f.style.display=SRCK==='official'?'':'none'}
 $('#pSrc').addEventListener('change',e=>{SRCK=e.target.value;if(SRCK==='official'&&OFFSEL){setOffSel(null);buildOfficial();renderEvPick()}applySrc();renderCards()});
 applySrc();
 (function(){const go=()=>{showTab('home');window.scrollTo({top:0,behavior:'smooth'})};document.querySelectorAll('.dev .rotom,.dev h1').forEach(el=>{el.style.cursor='pointer';el.addEventListener('click',go)});const h=document.querySelector('.dev h1');if(h){h.setAttribute('role','link');h.setAttribute('tabindex','0');h.setAttribute('aria-label','Macar Dex, go to home');h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})}})();

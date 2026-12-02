@@ -1182,6 +1182,26 @@ img[src^="https://play.pokemonshowdown.com/sprites/"]{image-rendering:pixelated}
 .evonly:hover{color:var(--ink)}
 .evf{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:8px;position:sticky;bottom:-10px;background:var(--shell)}
 #t30 .evp{margin:8px 0 12px}
+/* Quiz pool picker and type chart block */
+.qpool{margin-bottom:10px}
+.qpbtn{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;text-align:left;width:100%;max-width:520px}
+.qpbtn b{font-size:14px}.qpbtn small{color:var(--muted)}
+.qppanel{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--shell);max-width:520px}
+.qpg{margin-bottom:12px}.qpg>b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.qpg>small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.qpc{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer;text-transform:none!important;letter-spacing:0!important;margin:0!important}
+.qpc input{accent-color:var(--accent);width:16px;height:16px;margin:0}.qpc small{color:var(--muted);font-weight:500}
+.qpev{margin-top:4px}
+.qprow{display:flex;gap:10px;flex-wrap:wrap}.qprow label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px;text-transform:none!important}.qprow label b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.qpdex{display:flex;flex-direction:column;gap:6px;align-items:flex-start;margin-bottom:10px}.qpdex span{color:var(--muted);font-size:13px}
+.tcbox{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--surface)}
+.tcchips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+.tcchips .tct{border-color:transparent;background:color-mix(in srgb,var(--tc) 30%,var(--surface));font-size:12px;padding:4px 9px}
+.tcchips .tct[aria-pressed=true]{background:var(--tc);color:#fff;border-color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.qlinks{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+/* Dex scroll on iPhone: skip off-screen cards and drop hover-only effects on touch screens */
+.cards .pk{content-visibility:auto;contain-intrinsic-size:auto 340px}
+@media (hover:none){.pk{perspective:none}.pk .face{transition:none}.pk .face::after{display:none}}
 </style>
 </head>
 <body>
@@ -1248,7 +1268,7 @@ var t=setTimeout(open,2500);i.addEventListener('click',function(){clearTimeout(t
       <div class="field"><label for="pU">Usage tier</label><select id="pU"><option value="">All Pokémon</option><option value="a">S–A tier (10%+)</option><option value="c">S–C tier (2%+)</option><option value="m">Meta (0.3%+)</option><option value="d">D tier (0.1–2%)</option><option value="n">Unused (under 0.1%)</option></select></div>
       <div class="field"><label for="pM">Mega</label><select id="pM"><option value="">Any</option><option value="y">Has a Mega</option><option value="n">No Mega</option><option value="o">Only Mega forms</option></select></div>
     </div>
-    <div class="trow cnt"><div class="note" id="pCount" style="margin:0"></div><button class="btn qlink" data-quiz="pokemon">Quiz: Pokémon</button></div>
+    <div class="trow cnt"><div class="note" id="pCount" style="margin:0"></div><span class="qlinks"><button class="btn qlink" id="pQuizList" title="Quiz pool = exactly the Pokémon shown here">Quiz this list</button><button class="btn qlink" data-quiz="pokemon">Quiz: Pokémon</button></span></div>
   </div>
   <div class="cards" id="cards"></div>
 <div id="t30" class="hide"></div>
@@ -1467,7 +1487,7 @@ var t=setTimeout(open,2500);i.addEventListener('click',function(){clearTimeout(t
     <div class="row" style="justify-content:space-between;margin-top:16px"><span class="note" style="margin:0">Keys 1–4 answer · Enter for next</span><button class="btn" id="qReset">Reset this section</button></div>
   </div>
   </div>
-  <div class="hide"><div class="row" id="qPoolRow" style="margin-bottom:10px"><label for="qPool" class="note" style="margin:0">Pokémon pool</label><select id="qPool" style="max-width:260px"><option value="03">Meta (0.3%+ usage)</option><option value="01">0.1%+ usage</option><option value="all">All Pokémon</option></select></div></div>
+  <div class="hide"><div id="qPoolRow" class="qpool"></div></div>
 </section>
 
 <div id="modal" class="modal hide" role="dialog" aria-modal="true" aria-label="Pokémon details"><div class="box" id="modalBox"></div></div>
