@@ -104,7 +104,7 @@ const SCEN={
 const STATS=['HP','Atk','Def','SpAtk','SpDef','Spe'];
 const STATCOL=['var(--s-hp)','var(--s-atk)','var(--s-def)','var(--s-spa)','var(--s-spd)','var(--s-spe)'];
 const MEGAS={};
-const BKEY={floettemega:'floetteeternal',meowsticmmega:'meowstic'};
+const BKEY={floettemega:'floetteeternal',meowsticmmega:'meowstic',tatsugiricurlymega:'tatsugiri'};
 P.forEach(p=>{if(!p.m)return;const bk=BKEY[p.k]||p.k.replace(/mega[xyz]?$/,'').replace(/^(meowstic)f$/,'$1f');(MEGAS[bk]||(MEGAS[bk]=[])).push(p)});
 Object.values(MEGAS).forEach(l=>l.sort((a,b)=>a.n.localeCompare(b.n)));
 const BASES=P.filter(p=>!p.m);

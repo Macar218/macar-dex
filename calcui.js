@@ -490,7 +490,7 @@ function openTextModal(title,txt,note){
     const done=m=>{$('#expMsg').textContent=m};if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>done('Copied.')).catch(()=>done(ok?'Copied.':'Select the text and copy it by hand.'));else done(ok?'Copied.':'Select the text and copy it by hand.')});
 }
 $('#tImp').addEventListener('click',openTeamImport);
-$('#tExpAll').addEventListener('click',()=>{const T=teamsLoad();if(!T.length)return;openTextModal('Backup of all teams',T.map(tm=>`=== [gen9championsvgc2026regmc] ${tm.name} ===\n\n${teamText(tm)}`).join('\n\n\n'),'Showdown backup format. Paste it into the Showdown teambuilder (Backup/Restore) or into Import team(s) on another device.')});
+$('#tExpAll').addEventListener('click',()=>{const T=teamsLoad();if(!T.length)return;openTextModal('Backup of all teams',T.map(tm=>`=== [gen9championsvgc2026regmd] ${tm.name} ===\n\n${teamText(tm)}`).join('\n\n\n'),'Showdown backup format. Paste it into the Showdown teambuilder (Backup/Restore) or into Import team(s) on another device.')});
 $('#tList').addEventListener('click',e=>{
   if(TEDIT)return;
   const b=e.target.closest('button');if(!b)return;const T=teamsLoad();if(b.dataset.tedit){TEDIT=b.dataset.tedit;TOPEN=0;renderTeams();window.scrollTo(0,0);return}

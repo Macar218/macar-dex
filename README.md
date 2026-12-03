@@ -1,6 +1,6 @@
 # Macar Dex
 
-Study app for Pokémon Champions VGC (Reg M-C, Level 50): Dex, speed tiers, damage calc, teams, items, natures, type chart and quizzes.
+Study app for Pokémon Champions VGC (Reg M-D, Level 50): Dex, speed tiers, damage calc, teams, items, natures, type chart and quizzes.
 
 - Live app: https://macar218.github.io/macar-dex/
 - Install: iPhone → Safari → Share → *Add to Home Screen*. Desktop → Chrome or Edge → *Install app*.

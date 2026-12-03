@@ -3,7 +3,7 @@
 Owner: Arturo (Macar). Talk to him in Spanish from Spain: short sentences, straight to the point, one recommendation when he asks for a decision, honest, no flattery. The app UI is in English with Spanish names/descriptions shown alongside.
 
 ## What this is
-Study app for Pokémon Champions VGC (Reg M-C, Level 50). Plain static site, no build step, no framework. Installable PWA served by GitHub Pages from `main` / root: https://macar218.github.io/macar-dex/
+Study app for Pokémon Champions VGC (Reg M-D, Level 50). Plain static site, no build step, no framework. Installable PWA served by GitHub Pages from `main` / root: https://macar218.github.io/macar-dex/
 
 ## Files
 | File | What | Edited by |
@@ -11,11 +11,11 @@ Study app for Pokémon Champions VGC (Reg M-C, Level 50). Plain static site, no 
 | `index.html` | All markup + all CSS (one `<style>` block; new CSS goes at the end, before `</style>`) | hand |
 | `app.js` | Home, Dex, Moves, Speed, Types, Abilities, Natures, Quiz, Top 30 | hand |
 | `calcui.js` | Damage calc UI, Items tab, Teams (import/build), weather & terrain guide | hand |
-| `smogcalc.js` | `@smogon/calc` 0.12.0 bundle (data + calc). Gen `0` = Champions. Lazy-loaded when the Calc tab opens | never by hand |
-| `data.js` | `window.DEX`: 343 forms (stats, types, abilities). Sprites are Showdown gen5 (`play.pokemonshowdown.com/sprites/gen5/` and `gen5-shiny/`, same as Macar Showdown), built from the name in `app.js` (`sprId`); only forms Showdown lacks keep a base64 sprite in `s` (no shiny for them). When Showdown adds one, drop its `s` | rarely |
-| `moves.js` | `window.MOVES` (510) + `window.LEARN` (learnsets) | rarely |
+| `smogcalc.js` | `@smogon/calc` bundle (data + calc). Gen `0` = Champions. Lazy-loaded when the Calc tab opens. Since 2026-12-03 it is built from the Smogon Reg M-D pull request (smogon/damage-calc#866, not on npm yet) plus the 4 new Mega Stones, the same build as Macar Showdown `vendor/smogon-calc`; replace it with the official release when it is out | never by hand |
+| `data.js` | `window.DEX`: 375 forms (stats, types, abilities). Sprites are Showdown gen5 (`play.pokemonshowdown.com/sprites/gen5/` and `gen5-shiny/`, same as Macar Showdown), built from the name in `app.js` (`sprId`); only forms Showdown lacks keep a base64 sprite in `s` (no shiny for them). When Showdown adds one, drop its `s` | rarely |
+| `moves.js` | `window.MOVES` (520) + `window.LEARN` (learnsets) | rarely |
 | `es.js` | Spanish names and descriptions for abilities, moves, natures | rarely |
-| `items.js` | `window.ITEMS` (166 items, EN/ES desc, sprite, `u` users) + `window.CSETS` (ladder item/spread per form) | weekly (CSETS and `u` only) |
+| `items.js` | `window.ITEMS` (178 items, EN/ES desc, sprite, `u` users) + `window.CSETS` (ladder item/spread per form) | weekly (CSETS and `u` only) |
 | `meta.js` | Usage: `SRC`, `USAGES` (showdown/online), `EVENTS` (official Regionals), `KEYS`, `CURREG` | weekly |
 | `sets.js` | `window.SETS`: abilities / moves / teammates per form from Smogon | weekly (new Smogon month) |
 | `sw.js` | Service worker: network-first (fresh files when online), cache fallback (offline). No version bump needed | rarely |

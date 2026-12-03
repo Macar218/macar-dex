@@ -14,7 +14,7 @@ Hasta el 18 nov 2026 el artefacto era la fuente de verdad. Desde que Arturo edit
 ## Esquema de meta.js
 - `window.SRC` = `{showdown, official, online}` con `label, short, date, sample, merged, n, note`. `official` se rellena en la app a partir de EVENTS.
 - `window.USAGES` = `{showdown:{clave:%}, official:{} (vacío, la app lo calcula), online:{clave:%}}`. Clave = nombre en minúsculas sin símbolos (`Charizard-Mega-Y` → `charizardmegay`, `Indeedee-F` → `indeedeef`, `Sirfetch'd` → `sirfetchd`, `Maushold-Three` se suma a `maushold`). Solo claves de `window.KEYS`.
-- `window.CURREG` = regulación actual (`regmc`).
+- `window.CURREG` = regulación actual (`regmd` desde el 2026-12-03; antes `regmc`).
 - `window.EVENTS` = lista de eventos oficiales: `{id, name, date, reg, type, teams, u:{clave:%}}` con TODOS los Pokémon que lista MunchStats.
 - `window.KEYS`: no tocar.
 - Ausente = sin dato.
@@ -38,8 +38,8 @@ Hasta el 18 nov 2026 el artefacto era la fuente de verdad. Desde que Arturo edit
 - Recalcular `u` de cada objeto: lista de `[clave,%]` de los Pokémon que lo llevan en su top 3, ordenada por % y cortada a 12.
 
 ## Fuentes
-1. **showdown** — Smogon, solo Reg M-C ladder (NO Bo3), 1760+, mes más reciente. Último mes cargado: oct 2026.
-2. **online** — MunchStats Limitless, últimos 30 días, `https://www.munchstats.com/limitless/M-C/25/`. Guardar filas ≥0,1 %.
+1. **showdown** — Smogon, ladder de la regulación actual (NO Bo3), 1760+, mes más reciente. Último mes cargado: oct 2026 (Reg M-C). Reg M-D desde el 2026-12-02: `gen9championsvgc2026regmd-1760` sale con las estadísticas de diciembre (principios de enero); hasta entonces se queda la de M-C. Al cambiar, poner las notas de `SRC` y de index.html (Reg M-C → Reg M-D).
+2. **online** — MunchStats Limitless, últimos 30 días, `https://www.munchstats.com/limitless/M-D/25/` (M-C hasta el 2026-12-02; mientras M-D tenga pocos torneos, dejar los datos de M-C y anotarlo). Guardar filas ≥0,1 %.
 3. **official (EVENTS)** — MunchStats, necesita navegador. `https://www.munchstats.com/tournaments/`, API `fetch('/tournaments/api/<id>/all/')`. Añadir eventos nuevos de cualquier regulación de Champions (`gen9championsvgc…`; no los de Escarlata/Púrpura `gen9vgc…`), de cualquier tipo (Regional, Special, International, Worlds). Las regulaciones nuevas se añaden solas (campo `reg`, p. ej. `regmd`). En la app, el selector Events usa por defecto el último evento y deja mezclar cualquier regulación y evento, ponderando por equipos.
 4. Descartado: ranked in-game y Bo3 de Showdown.
 
