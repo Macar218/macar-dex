@@ -416,15 +416,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-calc]');if
 /* ---------- ITEMS ---------- */
 $('#iCat').innerHTML=['All',...ICATS].map(c=>`<option>${c}</option>`).join('');
 function renderItems(){
-  const q=$('#iQ').value.trim().toLowerCase(),c=$('#iCat').value;
-  const L=IT.filter(x=>(c==='All'?x.cat!=='Mega Stone':x.cat===c)&&(!q||hasQ('i',x.n,q)||(x.u||[]).some(([k])=>BYK[k]&&BYK[k].n.toLowerCase().includes(q))||(x.mega&&x.mega.toLowerCase().includes(q))))
+  const q=$('#iQ').value.trim().toLowerCase(),c=$('#iCat').value,rs=rnSet($('#iR').value,'i');
+  const L=IT.filter(x=>(!rs||rs.has(x.n))&&(c==='All'?(rs||x.cat!=='Mega Stone'):x.cat===c)&&(!q||hasQ('i',x.n,q)||(x.u||[]).some(([k])=>BYK[k]&&BYK[k].n.toLowerCase().includes(q))||(x.mega&&x.mega.toLowerCase().includes(q))))
     .sort((a,b)=>((b.u&&b.u.length?b.u.reduce((s,u)=>s+u[1]*uOf(BYK[u[0]]||{}),0):0)-(a.u&&a.u.length?a.u.reduce((s,u)=>s+u[1]*uOf(BYK[u[0]]||{}),0):0))||a.n.localeCompare(b.n));
-  $('#iCount').textContent=L.length+' items · sorted by how much the ladder uses them'+(c==='All'?` · ${IT.filter(x=>x.cat==='Mega Stone').length} Mega Stones hidden (pick the Mega Stone category)`:'');
+  $('#iCount').textContent=L.length+' items · sorted by how much the ladder uses them'+(c==='All'&&!rs?` · ${IT.filter(x=>x.cat==='Mega Stone').length} Mega Stones hidden (pick the Mega Stone category)`:'');
   const compact=!$('#iMons').checked;$('#iGrid').classList.toggle('compact',compact);
   $('#iGrid').innerHTML=L.map(x=>{const us=compact?'':(x.u||[]).slice(0,12).map(([k,pc])=>BYK[k]?`<span class="chip"><img src="${BYK[k].img}" alt="">${esc(BYK[k].n)} <small>${pc}%</small></span>`:'').join('');
-    return `<div class="ab" data-it="${esc(x.n)}" role="button" tabindex="0" style="--c:${ICOL[x.cat]}"><h4><span class="ih"><img class="iimg" src="${x.img||''}" alt="" loading="lazy"><span>${bi('i',x.n)}</span></span><span class="cat">${x.cat}</span></h4><p>${dsc('i',x.n,x.d)}</p><div class="abn">${compact?((x.u||[]).length?`${x.u.length} Pokémon on the ladder · tap for details`:'Not seen on the ladder top sets · tap for details'):(us?`<div class="chips">${us}</div>`:'Not seen on the ladder top sets')}</div></div>`}).join('')||'<p class="note">No results.</p>';
+    return `<div class="ab" data-it="${esc(x.n)}" role="button" tabindex="0" style="--c:${ICOL[x.cat]}"><h4><span class="ih"><img class="iimg" src="${x.img||''}" alt="" loading="lazy"><span>${bi('i',x.n)}${rnTag('i',x.n)}</span></span><span class="cat">${x.cat}</span></h4><p>${dsc('i',x.n,x.d)}</p><div class="abn">${compact?((x.u||[]).length?`${x.u.length} Pokémon on the ladder · tap for details`:'Not seen on the ladder top sets · tap for details'):(us?`<div class="chips">${us}</div>`:'Not seen on the ladder top sets')}</div></div>`}).join('')||'<p class="note">No results.</p>';
 }
-$('#iQ').addEventListener('input',deb(renderItems));$('#iMons').addEventListener('change',renderItems);$('#iCat').addEventListener('input',renderItems);
+$('#iQ').addEventListener('input',deb(renderItems));$('#iMons').addEventListener('change',renderItems);$('#iCat').addEventListener('input',renderItems);$('#iR').addEventListener('input',renderItems);
 $('#iGrid').addEventListener('click',e=>{const a=e.target.closest('[data-it]');if(a)openItem(a.dataset.it)});
 $('#iGrid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.it){e.preventDefault();openItem(e.target.dataset.it)}});
 function openItem(n){

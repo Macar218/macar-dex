@@ -55,6 +55,8 @@ MunchStats tarda de 1 a 8 días en publicar un torneo. Mira siempre en https://r
 ## Cambio de regulación
 Actualizar CURREG y cambiar la URL de Smogon al nuevo formato. **No borrar nunca eventos antiguos**: EVENTS guarda todos los oficiales de todas las regulaciones (unos 1,5 KB por evento).
 
+Al meter los Pokémon, habilidades, movimientos y objetos de la regulación nueva, añadir su entrada en `window.REGNEW` (al final de `data.js`): `regXX:{date, p:[claves de Pokémon y Megas nuevas], a:[habilidades nuevas], m:[claves de movimientos nuevos], i:[nombres de objetos nuevos], ca:[habilidades cambiadas], cm:[movimientos cambiados], ci:[objetos cambiados], cp:[Pokémon cambiados]}`. Sale de comparar los archivos antes y después del cambio. Con eso la app añade sola "New in Reg X" y "Changed in Reg X" al filtro Regulation del Dex, Moves, Abilities e Items, y marca con NEW lo de la última regulación. No borrar las entradas antiguas.
+
 ## Pasos de cada ejecución
 1. Leer showdown y online; eventos oficiales nuevos.
 2. Si hay mes nuevo de Smogon: releer moveset y regenerar `sets.js` y `CSETS` + `u` de `items.js`.

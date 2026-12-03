@@ -1199,8 +1199,13 @@ img[src^="https://play.pokemonshowdown.com/sprites/"]{image-rendering:pixelated}
 .tcchips .tct{border-color:transparent;background:color-mix(in srgb,var(--tc) 30%,var(--surface));font-size:12px;padding:4px 9px}
 .tcchips .tct[aria-pressed=true]{background:var(--tc);color:#fff;border-color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .qlinks{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+/* What's new in a regulation */
+.newb{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.06em;line-height:1.4;padding:0 5px;border-radius:5px;background:linear-gradient(90deg,#ff63b7,#ffc24b);color:#1a0f08;margin-left:6px;vertical-align:middle;font-family:var(--body)}
+.newb.chg{background:#4fe3a2}
+.newrib{position:absolute;z-index:5;top:-7px;right:10px;font-size:9px;font-weight:800;letter-spacing:.08em;color:#1a0f08;background:linear-gradient(90deg,#ff63b7,#ffc24b);border-radius:6px;padding:1px 6px;box-shadow:0 2px 6px rgba(0,0,0,.4);pointer-events:none}
 /* Dex scroll on iPhone: skip off-screen cards and drop hover-only effects on touch screens */
-.cards .pk{content-visibility:auto;contain-intrinsic-size:auto 340px}
+/* on the inner face, not .pk: content-visibility clips overflow, and the Mega stone sits above the card */
+.cards .pk .face{content-visibility:auto;contain-intrinsic-size:auto 330px}
 @media (hover:none){.pk{perspective:none}.pk .face{transition:none}.pk .face::after{display:none}}
 </style>
 </head>
@@ -1266,6 +1271,7 @@ var t=setTimeout(open,2500);i.addEventListener('click',function(){clearTimeout(t
       <div class="field"><label for="pA">Ability</label><select id="pA"><option value="">Any ability</option></select></div>
       <div class="field"><label for="pSh">Sprites</label><select id="pSh"><option value="">Normal</option><option value="1">✦ Shiny</option></select></div>
       <div class="field"><label for="pU">Usage tier</label><select id="pU"><option value="">All Pokémon</option><option value="a">S–A tier (10%+)</option><option value="c">S–C tier (2%+)</option><option value="m">Meta (0.3%+)</option><option value="d">D tier (0.1–2%)</option><option value="n">Unused (under 0.1%)</option></select></div>
+      <div class="field"><label for="pR">Regulation</label><select id="pR"></select></div>
       <div class="field"><label for="pM">Mega</label><select id="pM"><option value="">Any</option><option value="y">Has a Mega</option><option value="n">No Mega</option><option value="o">Only Mega forms</option></select></div>
     </div>
     <div class="trow cnt"><div class="note" id="pCount" style="margin:0"></div><span class="qlinks"><button class="btn qlink" id="pQuizList" title="Quiz pool = exactly the Pokémon shown here">Quiz this list</button><button class="btn qlink" data-quiz="pokemon">Quiz: Pokémon</button></span></div>
@@ -1286,6 +1292,7 @@ var t=setTimeout(open,2500);i.addEventListener('click',function(){clearTimeout(t
       <div class="field"><label for="mC">Category</label><select id="mC"><option value="">All</option><option value="P">Physical</option><option value="S">Special</option><option value="T">Status</option></select></div>
       <div class="field"><label for="mT">Type</label><select id="mT"></select></div>
       <div class="field"><label for="mP">Property</label><select id="mP"></select></div>
+      <div class="field"><label for="mR">Regulation</label><select id="mR"></select></div>
       <div class="field"><label for="mS">Sort by</label><select id="mS"><option value="n">Name</option><option value="p">Power</option><option value="a">Accuracy</option><option value="pp">PP</option><option value="pr">Priority</option><option value="l">Most learners</option></select></div>
     </div>
     <div class="trow cnt"><div class="note" id="mCount" style="margin:0"></div><button class="btn qlink" data-quiz="moves">Quiz: Moves</button></div>
@@ -1399,6 +1406,7 @@ var t=setTimeout(open,2500);i.addEventListener('click',function(){clearTimeout(t
   <div class="toolbar">
     <div class="field"><label for="aQ">Search ability or Pokémon</label><input type="search" id="aQ" placeholder="Intimidate, Sneasler…"></div>
     <div class="field"><label for="aCat">Category</label><select id="aCat"></select></div>
+    <div class="field"><label for="aR">Regulation</label><select id="aR"></select></div>
     <label class="chk"><input type="checkbox" id="aMons"> Show Pokémon on each card</label>
     <div class="note" id="aCount" style="margin:0 0 8px"></div>
     <button class="btn qlink" data-quiz="abilities">Quiz: Abilities</button>
@@ -1443,6 +1451,7 @@ var t=setTimeout(open,2500);i.addEventListener('click',function(){clearTimeout(t
   <div class="toolbar">
     <div class="field"><label for="iQ">Search item or Pokémon</label><input type="search" id="iQ" placeholder="Sitrus, Life Orb, Garchomp…"></div>
     <div class="field"><label for="iCat">Category</label><select id="iCat"></select></div>
+    <div class="field"><label for="iR">Regulation</label><select id="iR"></select></div>
     <label class="chk"><input type="checkbox" id="iMons"> Show Pokémon on each card</label>
     <div class="note" id="iCount" style="margin:0 0 8px"></div>
   </div>

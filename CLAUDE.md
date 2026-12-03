@@ -36,6 +36,7 @@ Keys everywhere: lowercase name without symbols (`Charizard-Mega-Y` → `chariza
 - Dex cards use `content-visibility:auto` and no hover effects on touch screens, so long lists (sort by Attack, Speed…) scroll smoothly on iPhone. `normSprite` skips cross-origin sprites (Showdown sends no CORS).
 - Mobile first (iPhone, installed from Safari). Check 390 px wide and desktop. Bottom bar uses safe-area insets and a visualViewport fix in `app.js`.
 - Official usage: the Events picker (Dex when Source = Official, and Top 30) mixes any regulations/events from `EVENTS`. It always starts on the latest event and the choice is not saved. `EVENTS` keeps every official Champions event of every regulation (Reg M-A onwards); never drop old ones.
+- What each regulation brought: `window.REGNEW` at the end of `data.js` (`p`, `a`, `m`, `i` new; `cp`, `ca`, `cm`, `ci` changed). It feeds the Regulation filter in Dex, Moves, Abilities and Items and the NEW / CHANGED tags (latest regulation only). Add an entry with every new regulation; keep the old ones. Dex card effects that stick out of the card (Mega stone, NEW ribbon) must stay outside `.face`, which has `content-visibility` and clips.
 - Embed version for Macar Showdown: the same files with `?embed=1` (or `embed.html`). Only Dex, Items, Abilities, Moves, Type chart, Natures; no header, quizzes, Speed, Calc or Teams links. Anything new must also look right there. The weekly data update covers both because they share the files.
 
 ## Weekly data update

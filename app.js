@@ -122,6 +122,14 @@ const EVENTS=window.EVENTS||[],CURREG=window.CURREG||'';
 const EVS=[...EVENTS].sort((x,y)=>y.date.localeCompare(x.date)||y.teams-x.teams);
 const REGS=[...new Set(EVS.map(e=>e.reg))];
 const regLbl=r=>'Reg '+r.replace(/^reg/,'').toUpperCase().replace(/^(.)(.)$/,'$1-$2');
+/* What each regulation added (p Pokémon keys, a abilities, m move keys, i item names) or changed (ca, cm, ci, cp):
+   window.REGNEW in data.js. Drives the Regulation filter in Dex, Moves, Abilities and Items and the NEW tags. */
+const RN=window.REGNEW||{},RNK=Object.keys(RN).sort((a,b)=>(RN[b].date||'').localeCompare(RN[a].date||''));
+const rnSet=(v,f)=>{if(!v)return null;const [kind,r]=v.split(':'),e=RN[r]||{};return new Set((kind==='chg'?e['c'+f]:e[f])||[])};
+const regOpts=f=>'<option value="">All</option>'+RNK.flatMap(r=>{const e=RN[r],o=[];if((e[f]||[]).length)o.push(`<option value="new:${r}">New in ${regLbl(r)} (${e[f].length}${f==='p'?' forms':''})</option>`);if((e['c'+f]||[]).length)o.push(`<option value="chg:${r}">Changed in ${regLbl(r)} (${e['c'+f].length})</option>`);return o}).join('');
+/* tag for what the latest regulation brought */
+const rnTag=(f,k)=>{const r=RNK[0];if(!r)return '';const e=RN[r];return (e[f]||[]).includes(k)?`<span class="newb" title="New in ${regLbl(r)}">NEW</span>`:(e['c'+f]||[]).includes(k)?`<span class="newb chg" title="Changed in ${regLbl(r)}">CHANGED</span>`:''};
+[['pR','p'],['mR','m'],['aR','a'],['iR','i']].forEach(([id,f])=>{const e=document.getElementById(id);if(e)e.innerHTML=regOpts(f)});
 const evShort=e=>e.name.replace(/^\d{4} /,'').replace(/ (Regional|International|Special|Championships?)+$/,'').replace(/^World$/,'Worlds');
 let OFFSEL=null; /* not saved: Official always starts from the latest event */
 const offUse=()=>OFFSEL?EVS.filter(e=>OFFSEL.includes(e.id)):EVS.slice(0,1);
@@ -241,7 +249,8 @@ function abOrder(p){
 }
 function pkCard(p){
   const v=[0,1,2,3,4,5].map(i=>i===5?spdBase(p):stat50(p,i,SPON?32:0,1)),L=MEGAS[p.k]?[p,...MEGAS[p.k]]:null;
-  return `<div class="pk" role="button" tabindex="0" data-k="${p.k}" style="${typeCol(p)}">${L||p.m?`<img class="mstone" src="${MEGAIMG}" alt="Mega" title="Has Mega Evolution">`:''}<span class="face"><span class="in">
+  const isNew=RNK[0]&&[p.k,...(L||[]).map(f=>f.k)].some(k=>(RN[RNK[0]].p||[]).includes(k));
+  return `<div class="pk" role="button" tabindex="0" data-k="${p.k}" style="${typeCol(p)}">${isNew?`<span class="newrib" title="New in ${regLbl(RNK[0])}">NEW</span>`:''}${L||p.m?`<img class="mstone" src="${MEGAIMG}" alt="Mega" title="Has Mega Evolution">`:''}<span class="face"><span class="in">
     <span class="top"><b${p.n.length>8?` style="font-size:${p.n.length>13?9:p.n.length>11?10:p.n.length>9?11:12}px"`:''}>${esc(p.n)}</b>${chipHTML(p)}</span>
     <span class="art"><span class="fav" data-fav="${p.k}" role="button" aria-label="Favourite: ${esc(p.n)}" aria-pressed="${FAV.has(p.k)}">★</span><img src="${cardImg(p)}" alt="" loading="lazy" decoding="async"></span>
     <span class="tps">${tpills(p.t)}</span>
@@ -256,14 +265,14 @@ function usOk(p,f){
 let DEXROWS=[];
 function renderCards(){
   const q=$('#pQ').value.trim().toLowerCase(),ty=$('#pT').value,s=$('#pS').value,ab=$('#pA').value,mv=NaN,mg=$('#pM').value,fv=$('#pF').checked;
-  const tierSel=$('#pU').value,hideLow=s==='use'&&tierSel!=='n';
+  const rs=rnSet($('#pR').value,'p'),tierSel=$('#pU').value,hideLow=s==='use'&&tierSel!=='n'&&!rs;
   const SRCL=mg==='o'?Object.values(MEGAS).flat():BASES;
   let rows=SRCL.filter(p=>(!q||p.n.toLowerCase().includes(q)||p.a.some(a=>a.toLowerCase().includes(q))||(MEGAS[p.k]||[]).some(m=>m.n.toLowerCase().includes(q)))
     &&(!ty||p.t.includes(ty)||(MEGAS[p.k]||[]).some(m=>m.t.includes(ty)))
     &&(!ab||p.a.includes(ab)||(MEGAS[p.k]||[]).some(m=>m.a.includes(ab)))
     &&(isNaN(mv)||spdBase(p)>=mv)
     &&(!mg||mg==='o'||(mg==='y')===!!MEGAS[p.k])&&(!hideLow||uTot(p)>=0.1)
-    &&(!fv||FAV.has(p.k))&&usOk(p,$('#pU').value));
+    &&(!fv||FAV.has(p.k))&&usOk(p,$('#pU').value)&&(!rs||rs.has(p.k)||(MEGAS[p.k]||[]).some(m=>rs.has(m.k))));
   rows=s==='n'?rows.sort((a,b)=>a.n.localeCompare(b.n)):rows.sort((a,b)=>sortVal(b,s)-sortVal(a,s)||a.n.localeCompare(b.n));
   const tierV=$('#pU').value,mvSet=!isNaN(mv);
   CHIP=s==='use'?'use':s==='n'?(tierV?'use':(mvSet?'spe':null)):s;
@@ -273,7 +282,7 @@ function renderCards(){
    const fo=$('#fOff');if(fo)fo.style.display=(uAct&&SRCK==='official')?'':'none';
    const dn=$('#dexNote');if(dn)dn.textContent=CHIP==='use'?'Pill = usage in the selected source: S ≥20% · A ≥10% · B ≥5% · C ≥2% · D ≥0.1%. ★ = favourite.':CHIP?'Pill = the stat you sort by. Megas show the same stat at the bottom. ★ = favourite.':'★ = favourite.'}
   $('#pCount').textContent=rows.length+' results';
-  {const n=['pT','pA','pU','pM'].filter(id=>$('#'+id).value!=='').length+(SHINY?1:0),bd=$('#fBadge');bd.textContent=n;bd.classList.toggle('hide',!n)}
+  {const n=['pT','pA','pU','pM','pR'].filter(id=>$('#'+id).value!=='').length+(SHINY?1:0),bd=$('#fBadge');bd.textContent=n;bd.classList.toggle('hide',!n)}
   DEXROWS=rows;$('#cards').innerHTML=rows.map(pkCard).join('')||'<p class="note">No Pokémon match these filters.</p>';normAll();
 }
 
@@ -304,7 +313,7 @@ $('#fToggle').addEventListener('click',()=>{const o=$('#fPanel').classList.toggl
 let STON=true;try{STON=localStorage.getItem('vgcSt')!=='0'}catch(e){}
 $('#pSt').checked=STON;$('#cards').classList.toggle('nostats',!STON);
 $('#pSt').addEventListener('change',e=>{STON=e.target.checked;try{localStorage.setItem('vgcSt',STON?'1':'0')}catch(x){}$('#cards').classList.toggle('nostats',!STON)});
-$('#pQ').addEventListener('input',deb(renderCards));$('#pSh').value=SHINY?'1':'';$('#pSh').addEventListener('change',e=>{SHINY=e.target.value==='1';try{localStorage.setItem('vgcShiny',SHINY?'1':'0')}catch(x){}renderCards()});['pT','pS','pA','pM','pF','pU'].forEach(id=>$('#'+id).addEventListener('input',renderCards));
+$('#pQ').addEventListener('input',deb(renderCards));$('#pSh').value=SHINY?'1':'';$('#pSh').addEventListener('change',e=>{SHINY=e.target.value==='1';try{localStorage.setItem('vgcShiny',SHINY?'1':'0')}catch(x){}renderCards()});['pT','pS','pA','pM','pF','pU','pR'].forEach(id=>$('#'+id).addEventListener('input',renderCards));
 $('#modalBox').addEventListener('click',e=>{const t=e.target.closest('[data-tm]');if(t){openCard(t.dataset.tm);const m=$('#modalBox');m.scrollTop=0}});
 $('#cards').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('pk')){e.preventDefault();openCard(e.target.dataset.k)}});
 $('#cards').addEventListener('click',e=>{
@@ -541,15 +550,15 @@ const CATS=['All','Speed','Weather & Terrain','Damage','Defense','Utility','Othe
 $('#aCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
 const KEYAB=['Intimidate','Prankster','Drought','Drizzle','Sand Stream','Snow Warning','Grassy Surge','Electric Surge','Psychic Surge','Misty Surge','Unburden','Defiant','Competitive','Good as Gold','Armor Tail','Lightning Rod','Storm Drain','Flash Fire','Levitate','Sheer Force','Regenerator','Multiscale','Fake Out','Swift Swim','Chlorophyll','Sand Rush','Slush Rush','Surge Surfer','Protosynthesis','Quark Drive','Parental Bond','Moxie','Technician','Huge Power','Magic Bounce','Unaware','Fur Coat','Sturdy','Hospitality','Costar','Supreme Overlord'];
 function renderAb(){
-  const q=$('#aQ').value.trim().toLowerCase(),c=$('#aCat').value;
+  const q=$('#aQ').value.trim().toLowerCase(),c=$('#aCat').value,rs=rnSet($('#aR').value,'a');
   const items=Object.keys(HOLD).map(k=>({k,...abDesc(k),mons:HOLD[k]}))
-    .filter(x=>(c==='All'||x.cat===c)&&(!q||hasQ('a',x.k,q)||x.mons.some(m=>m.p.n.toLowerCase().includes(q))))
+    .filter(x=>(!rs||rs.has(x.k))&&(c==='All'||x.cat===c)&&(!q||hasQ('a',x.k,q)||x.mons.some(m=>m.p.n.toLowerCase().includes(q))))
     .sort((a,b)=>b.mons.length-a.mons.length||a.k.localeCompare(b.k));
   $('#aCount').textContent=items.length+' abilities';
   const compact=!$('#aMons').checked;
   $('#abGrid').classList.toggle('compact',compact);
-  const card=x=>`<div class="ab" data-ab="${esc(x.k)}" role="button" tabindex="0" style="--c:${CATCOL[x.cat]}"><h4><span>${bi('a',x.k)}</span><span class="cat">${x.cat}</span></h4><p title="${esc(x.d)}">${dsc('a',x.k,x.d)}</p>${compact?`<div class="abn">${x.mons.length} Pokémon · tap for details</div>`:`<div class="chips">${x.mons.map(m=>`<span class="chip"><img src="${m.p.img}" alt="">${esc(m.p.n)}</span>`).join('')}</div>`}</div>`;
-  if(!q&&c==='All'){
+  const card=x=>`<div class="ab" data-ab="${esc(x.k)}" role="button" tabindex="0" style="--c:${CATCOL[x.cat]}"><h4><span>${bi('a',x.k)}${rnTag('a',x.k)}</span><span class="cat">${x.cat}</span></h4><p title="${esc(x.d)}">${dsc('a',x.k,x.d)}</p>${compact?`<div class="abn">${x.mons.length} Pokémon · tap for details</div>`:`<div class="chips">${x.mons.map(m=>`<span class="chip"><img src="${m.p.img}" alt="">${esc(m.p.n)}</span>`).join('')}</div>`}</div>`;
+  if(!q&&c==='All'&&!rs){
     const key=KEYAB.map(k=>items.find(x=>x.k===k)).filter(Boolean),rest=items.filter(x=>!key.includes(x));
     $('#abGrid').innerHTML=`<h3 class="h span">Key abilities in VGC (${key.length})</h3>${key.map(card).join('')}<h3 class="h span">All other abilities (${rest.length})</h3>${rest.map(card).join('')}`;
   }else $('#abGrid').innerHTML=items.map(card).join('')||'<p class="note">No results.</p>';
@@ -557,7 +566,7 @@ function renderAb(){
 function dlSwitch(){document.body.classList.remove('dl-en','dl-es','dl-both');document.body.classList.add('dl-'+DL);$$('[data-dlsw]').forEach(e=>{e.innerHTML='<span>Descriptions</span>'+[['en','English'],['es','Español'],['both','Both']].map(([k,l])=>`<button class="gchip" data-dl="${k}" aria-pressed="${k===DL}">${l}</button>`).join('')})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dl]');if(!b)return;DL=b.dataset.dl;try{localStorage.setItem('vgcDesc',DL)}catch(x){}dlSwitch();if(DONE.abilities)renderAb();if(DONE.moves)renderMoves();if(DONE.items&&window.renderItems)renderItems()});
 dlSwitch();
-$('#aQ').addEventListener('input',deb(renderAb));$('#aCat').addEventListener('input',renderAb);$('#aMons').addEventListener('change',renderAb);
+$('#aQ').addEventListener('input',deb(renderAb));$('#aCat').addEventListener('input',renderAb);$('#aR').addEventListener('input',renderAb);$('#aMons').addEventListener('change',renderAb);
 $('#abGrid').addEventListener('click',e=>{const a=e.target.closest('.ab[data-ab]');if(a)openAbility(a.dataset.ab)});
 $('#abGrid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.ab){e.preventDefault();openAbility(e.target.dataset.ab)}});
 function openAbility(name){
@@ -624,20 +633,20 @@ function initMoves(){
   renderMoves();
 }
 function renderMoves(){
-  const q=$('#mQ').value.trim().toLowerCase(),c=$('#mC').value,t=$('#mT').value,pr=$('#mP').value,s=$('#mS').value;
-  let rows=MV.map((m,i)=>[m,i]).filter(([m])=>(!mvGroup||m.g.includes(mvGroup))&&(!c||m.c===c)&&(!t||m.t===t)&&(!pr||m.f.includes(pr))&&(!q||hasQ('m',m.n,q)||m.d.toLowerCase().includes(q)));
+  const q=$('#mQ').value.trim().toLowerCase(),c=$('#mC').value,t=$('#mT').value,pr=$('#mP').value,s=$('#mS').value,rs=rnSet($('#mR').value,'m');
+  let rows=MV.map((m,i)=>[m,i]).filter(([m])=>(!rs||rs.has(m.k))&&(!mvGroup||m.g.includes(mvGroup))&&(!c||m.c===c)&&(!t||m.t===t)&&(!pr||m.f.includes(pr))&&(!q||hasQ('m',m.n,q)||m.d.toLowerCase().includes(q)));
   const key={n:null,p:([m])=>-m.p,a:([m])=>-(m.a||101),pp:([m])=>-m.pp,pr:([m])=>-m.pr,l:([,i])=>-learners(i).length}[s];
   if(key)rows.sort((x,y)=>key(x)-key(y)||x[0].n.localeCompare(y[0].n));
   $('#mCount').textContent=rows.length+' moves';
-  {const n=[c?1:0,t?1:0,pr?1:0,s!=='n'?1:0].reduce((a,b)=>a+b,0),bd=$('#mFBadge');bd.textContent=n;bd.classList.toggle('hide',!n)}
-  $('#mList').innerHTML=rows.map(([m,i])=>`<button class="mv" data-mv="${i}" style="--c:${TCOL[m.t]}"><span class="mh">${mvPill(m)}<b>${bi('m',m.n)}</b>${catPill(m)}</span><span class="mn">${numsStr(m)}</span><span class="md">${dsc('m',m.n,m.d)}</span></button>`).join('')||'<p class="note">No moves match.</p>';
+  {const n=[c?1:0,t?1:0,pr?1:0,s!=='n'?1:0,rs?1:0].reduce((a,b)=>a+b,0),bd=$('#mFBadge');bd.textContent=n;bd.classList.toggle('hide',!n)}
+  $('#mList').innerHTML=rows.map(([m,i])=>`<button class="mv" data-mv="${i}" style="--c:${TCOL[m.t]}"><span class="mh">${mvPill(m)}<b>${bi('m',m.n)}${rnTag('m',m.k)}</b>${catPill(m)}</span><span class="mn">${numsStr(m)}</span><span class="md">${dsc('m',m.n,m.d)}</span></button>`).join('')||'<p class="note">No moves match.</p>';
 }
 $('#tab-moves').addEventListener('click',e=>{
   const b=e.target.closest('.gchip[data-g]');if(!b)return;
   mvGroup=b.dataset.g;$$('#mGroups .gchip,#mGroups2 .gchip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===mvGroup));renderMoves();
 });
 $('#mFToggle').addEventListener('click',()=>{const o=$('#mFPanel').classList.toggle('hide');$('#mFToggle').setAttribute('aria-expanded',!o)});
-['mC','mT','mP','mS'].forEach(id=>$('#'+id).addEventListener('input',renderMoves));
+['mC','mT','mP','mS','mR'].forEach(id=>$('#'+id).addEventListener('input',renderMoves));
 $('#mQ').addEventListener('input',deb(renderMoves));
 $('#mList').addEventListener('click',e=>{const b=e.target.closest('.mv');if(b)openMove(+b.dataset.mv)});
 const FXB={sound:['Soundproof'],bullet:['Bulletproof'],powder:['Overcoat'],wind:['Wind Rider']};
