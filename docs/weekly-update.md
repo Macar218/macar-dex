@@ -16,7 +16,7 @@ Hasta el 18 nov 2026 el artefacto era la fuente de verdad. Desde que Arturo edit
 - `window.USAGES` = `{showdown:{clave:%}, official:{} (vacío, la app lo calcula), online:{clave:%}}`. Clave = nombre en minúsculas sin símbolos (`Charizard-Mega-Y` → `charizardmegay`, `Indeedee-F` → `indeedeef`, `Sirfetch'd` → `sirfetchd`, `Maushold-Three` se suma a `maushold`). Solo claves de `window.KEYS`.
 - `window.CURREG` = regulación actual (`regmd` desde el 2026-12-03; antes `regmc`).
 - `window.EVENTS` = lista de eventos oficiales: `{id, name, date, reg, type, teams, u:{clave:%}}` con TODOS los Pokémon que lista MunchStats.
-- `window.KEYS`: no tocar.
+- `window.KEYS`: no tocar en la tarea semanal. Debe tener todas las claves de `window.DEX` (data.js): cuando una regulación nueva añade formas al Dex, se añaden también aquí (en Reg M-D faltaron las 32 nuevas hasta el 2026-12-09).
 - Ausente = sin dato.
 
 ## Uso en la app
