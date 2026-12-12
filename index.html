@@ -1106,10 +1106,31 @@ body.introing{overflow:hidden}
 .citem{display:flex;align-items:center;gap:6px}.citem img{width:32px;height:32px;flex:none}.citem select{flex:1;min-width:0}
 
 /* Top 30 */
-.t30row{display:flex}
+.t30row{display:flex;gap:8px}
+.t30row .t30btn{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px}
 .t30btn{width:100%;font-family:var(--display);letter-spacing:.03em}
 .t30btn[aria-pressed="true"]{background:linear-gradient(90deg,#ff63b7,#ffc24b)!important;color:#1a0f08!important;border-color:transparent}
-#tab-dex.t30on .toolbar>:not(.t30row),#tab-dex.t30on #cards,#tab-dex.t30on .shead p{display:none!important}
+#tab-dex.t30on .toolbar>:not(.t30row),#tab-dex.t30on #cards,#tab-dex.t30on .shead p,#tab-dex.tton .toolbar>:not(.t30row),#tab-dex.tton #cards,#tab-dex.tton .shead p{display:none!important}
+#ttBtn[aria-pressed="true"]{background:linear-gradient(90deg,#4bc6ff,#8f7bff)!important;color:#07101a!important;border-color:transparent}
+.ttgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin-top:10px}
+.ttcard{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ttmeta{margin:0}
+.ttmons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ttm{font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px 2px 6px;cursor:pointer;min-width:0}
+.ttim{position:relative;width:64px;height:64px}
+.ttim img{width:64px;height:64px}
+.ttim .ttit{position:absolute;right:-4px;bottom:-2px;width:24px;height:24px}
+.ttn{font-size:12px;text-align:center;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ttn .mega{display:block;margin:1px auto 0;width:max-content}
+.ttd summary{cursor:pointer;font-size:13px;color:var(--muted);padding:4px 0}
+.tts{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
+.tts .t30cs{margin-top:4px}
+.tts>div:not(.t30cs) .es{display:inline;margin-left:5px;font-size:11px;opacity:.75}
+.ttd .cbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ttseg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.ttseg button{font:inherit;font-size:13px;color:var(--ink);background:var(--surface2);border:0;padding:6px 14px;cursor:pointer}
+.ttseg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+html.embed [data-ttsave]{display:none!important}
 .t30top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:10px 0 6px}
 .t30top .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 .t30grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;margin-top:10px}
@@ -1254,7 +1275,7 @@ var t=setTimeout(open,2500);i.addEventListener('click',function(){clearTimeout(t
 <section id="tab-dex" class="hide">
   <div class="shead"><h2>Dex</h2><p id="dexNote">Pill = usage in the selected source: S ≥20% · A ≥10% · B ≥5% · C ≥2% · D ≥0.1%. ★ = favourite.</p><p class="note" id="srcNote"></p></div>
   <div class="toolbar">
-    <div class="trow t30row"><button type="button" class="btn t30btn" id="t30Btn" aria-pressed="false">🏆 Top 30 · Official</button></div>
+    <div class="trow t30row"><button type="button" class="btn t30btn" id="t30Btn" aria-pressed="false">🏆 Top 30 · Official</button><button type="button" class="btn t30btn" id="ttBtn" aria-pressed="false">🧩 Top teams</button></div>
     <div class="trow"><div class="field"><label for="pQ">Search</label><input type="search" id="pQ" placeholder="Pokémon or ability"></div>
       <button type="button" class="btn fbtn" id="fToggle" aria-expanded="false">Filters<b id="fBadge" class="hide">0</b></button></div>
     <div class="trow two"><div class="field"><label for="pS">Sort by</label>
@@ -1278,6 +1299,7 @@ var t=setTimeout(open,2500);i.addEventListener('click',function(){clearTimeout(t
   </div>
   <div class="cards" id="cards"></div>
 <div id="t30" class="hide"></div>
+<div id="tt" class="hide"></div>
 </section>
 
 <!-- MOVES -->

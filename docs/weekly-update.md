@@ -52,6 +52,12 @@ MunchStats tarda de 1 a 8 días en publicar un torneo. Mira siempre en https://r
 5. Comprobado el 2026-11-30 recalculando LAI desde RK9: mismo top y mismas cifras que MunchStats salvo ±0,1 por redondeo (MunchStats da 2 decimales y aquí se guardaban redondeados dos veces).
 6. Añadir el evento con `src:"rk9"`. Cuando MunchStats lo publique, sustituir su `u` y `teams` por los de MunchStats (mismo `id`) y quitar `src`.
 
+## Equipos más jugados (teams.js)
+Vista "🧩 Top teams" de la Dex. `teams.js` se carga solo al abrirla. Equipos agrupados por los mismos 6 Pokémon (la Mega sale de la megapiedra). Lo genera `tools/teams.py`; los datos intermedios están en `tools/teams-data/` (`online.json`, `official-<ID>.json`; `cache/` no se sube).
+1. **Online** (cada semana): `python -I tools/teams.py online`. Lee la API pública de Limitless (`play.limitlesstcg.com/api/tournaments?game=VGC` y `/tournaments/<id>/standings`), torneos de 25+ jugadores de los últimos 30 días y desde el inicio de la regulación actual (`CURREG`; añadir la fecha de inicio de cada regulación nueva en `reg_start` dentro de `online()`). Descarta torneos donde menos de la mitad de equipos lleva megapiedra (no son Champions) y los que nombran otra regulación. Guarda las clasificaciones en `tools/teams-data/cache/` para no repetir descargas.
+2. **Official** (solo cuando hay un evento oficial nuevo): RK9 solo va desde el navegador. En una pestaña de rk9.gg, ejecutar `window.RK9EVENTS=[['ID','XX002-…']]` (id de `EVENTS` + id del torneo VG de RK9) y pegar `tools/rk9_teams.js`. Cuando `RK9P.cur==='finished'`, devolver `JSON.stringify(RK9P.done)`, guardarlo en un archivo del scratchpad y ejecutar `python -I tools/teams.py official ARCHIVO`. No navegar esa pestaña mientras trabaja (se pierde todo). Unos 4 min por cada 1.000 equipos.
+3. `python -I tools/teams.py build` regenera `teams.js`. Si imprime `UNKNOWN forms`, son formas que no están en KEYS (equipos descartados): revisar si falta alguna.
+
 ## Cambio de regulación
 Actualizar CURREG y cambiar la URL de Smogon al nuevo formato. **No borrar nunca eventos antiguos**: EVENTS guarda todos los oficiales de todas las regulaciones (unos 1,5 KB por evento).
 
@@ -62,6 +68,7 @@ Al meter los Pokémon, habilidades, movimientos y objetos de la regulación nuev
 2. Si hay mes nuevo de Smogon: releer moveset y regenerar `sets.js` y `CSETS` + `u` de `items.js`.
 3. Mapear a claves; anotar descartes.
 4. Regenerar `meta.js` conservando KEYS y EVENTS previos.
+4b. Equipos: `python -I tools/teams.py online`; si hubo evento oficial nuevo, también sus equipos desde RK9 (ver "Equipos más jugados"); después `python -I tools/teams.py build`.
 5. Validar que cada archivo parsea como JavaScript y que el top 5 de cada fuente es coherente.
 6. (Eliminado: ya no se publica en el artefacto.)
 7. Commit en `main` de este repositorio con mensaje `Weekly data update AAAA-MM-DD` y push. Si no hubo cambios, no hacer commit. No tocar `index.html`, `app.js`, `calcui.js`, `smogcalc.js`, `sw.js`, `manifest.webmanifest` ni los iconos.
