@@ -1,18 +1,20 @@
 """Most-played teams for Macar Dex (writes teams.js).
 
   python tools/teams.py online            # Limitless: current regulation, last 30 days, 25+ players
-  python tools/teams.py official FILE     # official events, from the JSON tools/rk9_teams.js leaves in the browser (see docs)
-  python tools/teams.py build             # write teams.js from tools/teams-data/*.json
+  python tools/teams.py official FILE     # official events: every Masters team list -> teams/<ID>.json, from tools/rk9_teams.js (see docs)
+  python tools/teams.py build             # write teams.js (online + event index) and teams/<ID>-top.json
 
-Teams are grouped by their 6 Pokémon (Mega form taken from the Mega Stone). Standard library only; never executes
+Online teams are grouped by their 6 Pokémon (Mega form taken from the Mega Stone). Standard library only; never executes
 downloaded content (JSON is parsed, nothing else). Raw and grouped data live in tools/teams-data/.
 """
 import json, os, re, sys, time, urllib.request, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'tools', 'teams-data')
+TEAMS = os.path.join(ROOT, 'teams')  # official: <ID>.json (every Masters list, by `official`) + <ID>-top.json (by `build`)
 UA = {'User-Agent': 'MacarDex/1.0 (fan study app)'}
 TOP = 30  # groups kept for online
+TOPOFF = 50  # official: groups and standings in teams/<ID>-top.json (the rest loads on Show more)
 
 
 def js_array(path, name):
@@ -159,46 +161,52 @@ def online():
 
 
 def official(path):
-    """path: JSON {ID: {teams, list:[[count, best standing, "Name|Item|Ability|Nature|m1/m2/m3/m4;..."]]}}
-    as left in window.RK9P.done by tools/rk9_teams.js (already grouped in the browser)."""
-    src = json.load(open(path, encoding='utf-8'))
-    os.makedirs(DATA, exist_ok=True)
+    """path: JSON {ID: {teams, list:[[standing, player, country, "Name|Item|Ability|Nature|m1/m2/m3/m4;..."]]}}
+    as left (gzip + base64) in window.RK9P.gz by tools/rk9_teams.js. Keeps every team list; the app groups them."""
+    raw = open(path, 'rb').read().strip()
+    if not raw.startswith(b'{'):
+        import base64, gzip
+        raw = gzip.decompress(base64.b64decode(raw))
+    src = json.loads(raw.decode('utf-8'))
     for eid, ev in src.items():
-        out = {}
-        for n, best, s in ev['list']:
+        L = []
+        for p, name, cc, s in ev['list']:
             team = []
             for mon in s.split(';'):
                 nm, it, ab, nat, mv = (mon.split('|') + [''] * 5)[:5]
-                team.append({'k': mon_key(nm, it), 'i': it, 'a': ab, 'm': [x for x in mv.split('/') if x][:4], 'nat': nat})
-            ks = [m['k'] for m in team]
-            if None in ks:
+                team.append([mon_key(nm, it), it, ab, nat, [x for x in mv.split('/') if x][:4]])
+            if None in (m[0] for m in team):
                 continue
-            sig = tuple(sorted(ks))
-            g = out.get(sig)
-            if g:  # two RK9 spellings of the same team
-                g['n'] += n
-                if best and (not g.get('best') or best < g['best']):
-                    g['best'] = best
-                continue
-            g = {'n': n, 's': team}
-            if best:
-                g['best'] = best
-            out[sig] = g
-        L = sorted(out.values(), key=lambda g: (-g['n'], g.get('best') or 1e9))
-        res = {'teams': ev['teams'], 'list': L}
-        json.dump(res, open(os.path.join(DATA, f'official-{eid}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-        print(f"official {eid}: {ev['teams']} teams, {len(L)} groups, top n={L[0]['n'] if L else 0}")
+            L.append([p, name, cc, team])
+        L.sort(key=lambda t: t[0] or 1e9)
+        res = {'teams': len(L), 'list': L}
+        os.makedirs(TEAMS, exist_ok=True)
+        open(os.path.join(TEAMS, eid + '.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(res, ensure_ascii=False, separators=(',', ':')))
+        print(f"official {eid}: {len(ev['list'])} lists, {len(L)} kept")
 
 
 def build():
-    out = {'online': None, 'events': {}}
-    for f in sorted(x for x in os.listdir(DATA) if x.endswith('.json')):
-        d = json.load(open(os.path.join(DATA, f), encoding='utf-8'))
-        if f == 'online.json':
-            out['online'] = d
-        elif f.startswith('official-'):
-            out['events'][f[9:-5]] = d
-    s = '/* Most-played teams (tools/teams.py). Grouped by the same 6 Pokémon. */\nwindow.TEAMS=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    out = {'online': json.load(open(os.path.join(DATA, 'online.json'), encoding='utf-8')), 'events': {}}
+    for f in sorted(x for x in os.listdir(TEAMS) if x.endswith('.json') and not x.endswith('-top.json')):
+        eid, d = f[:-5], json.load(open(os.path.join(TEAMS, f), encoding='utf-8'))
+        out['events'][eid] = {'teams': d['teams']}
+        # light file the app loads first: top 50 groups (same grouping as app.js ttOfficial) + first 50 standings
+        G = {}
+        for p, name, cc, team in d['list']:  # list is sorted by standing, so the first copy is the best placed
+            sig = '|'.join(sorted(m[0] for m in team))
+            g = G.get(sig)
+            if not g:
+                g = G[sig] = {'n': 0, 'best': None, 's': team, 'pl': []}
+            g['n'] += 1
+            g['pl'].append([p, name, cc])
+            if p and (g['best'] is None or p < g['best']):
+                g['best'], g['s'] = p, team
+        groups = sorted(G.values(), key=lambda g: (-g['n'], g['best'] or 1e9))
+        top = {'teams': d['teams'], 'diff': len(groups), 'groups': groups[:TOPOFF], 'std': d['list'][:TOPOFF]}
+        tj = json.dumps(top, ensure_ascii=False, separators=(',', ':'))
+        open(os.path.join(TEAMS, eid + '-top.json'), 'w', encoding='utf-8', newline='\n').write(tj)
+        print(f'teams/{eid}-top.json', len(tj.encode('utf-8')), 'bytes')
+    s = '/* Most-played teams (tools/teams.py). Online grouped by the same 6 Pokémon; official events live in teams/. */\nwindow.TEAMS=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
     open(os.path.join(ROOT, 'teams.js'), 'w', encoding='utf-8', newline='\n').write(s)
     print('teams.js', len(s.encode('utf-8')), 'bytes')
 

@@ -1332,35 +1332,65 @@ $('#t30').addEventListener('click',e=>{
 });
 
 /* ---- Most-played teams: window.TEAMS from teams.js (tools/teams.py), loaded the first time the view opens.
-   Teams grouped by the same 6 Pokémon (Mega form from the Mega Stone). Online = Limitless (current reg), Official = one RK9 event. ---- */
-let TTON=false,TTSRC='online',TTEV='';
+   Online = Limitless (current reg), already grouped. Official = one RK9 event: teams/<ID>-top.json first (top 50 groups + first 50
+   standings), and every Masters team list (teams/<ID>.json) only when Show more needs it; grouped here by the same 6 Pokémon
+   (Mega form from the Mega Stone) or listed by standing. ---- */
+let TTON=false,TTSRC='online',TTEV='',TTVIEW='groups',TTLIM=50;
+const TTRAW={},TTTOP={},TTG={};
+const ttMon=m=>({k:m[0],i:m[1],a:m[2],nat:m[3],m:m[4]});
+function ttGet(u,ok){fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).then(ok).catch(()=>{$('#tt').innerHTML='<p class="note">Could not load the team data. Check your connection.</p>'})}
 function ttLoad(cb){if(window.TEAMS)return cb();const s=document.createElement('script');s.src='teams.js';s.onload=cb;s.onerror=()=>{$('#tt').innerHTML='<p class="note">Could not load the team data. Check your connection.</p>'};document.head.appendChild(s)}
 const ttEvs=()=>EVS.filter(e=>window.TEAMS&&TEAMS.events[e.id]);
-function ttData(){const T=window.TEAMS||{events:{}};if(TTSRC==='online')return T.online;const L=ttEvs(),e=L.find(x=>x.id===TTEV)||L[0];if(e)TTEV=e.id;return e?T.events[e.id]:null}
+function ttEvent(){const L=ttEvs(),e=L.find(x=>x.id===TTEV)||L[0];if(e)TTEV=e.id;return e}
+/* official raw list -> {teams, list:[{n,best,s,pl:[[standing,player,country]]}]} for the current view */
+function ttOfficial(id){
+  const R=TTRAW[id],key=id+TTVIEW+(R?'':'top');if(TTG[key])return TTG[key];
+  if(!R){const T=TTTOP[id];return TTG[key]={teams:T.teams,total:TTVIEW==='standings'?T.teams:T.diff,part:1,
+    list:TTVIEW==='standings'?T.std.map(t=>({n:1,best:t[0],s:t[3].map(ttMon),pl:[[t[0],t[1],t[2]]]})):T.groups.map(g=>({n:g.n,best:g.best,s:g.s.map(ttMon),pl:g.pl}))}}
+  const one=t=>({p:t[0],nm:t[1],cc:t[2],s:t[3].map(ttMon)});
+  let list;
+  if(TTVIEW==='standings')list=R.list.map(t=>{const x=one(t);return{n:1,best:x.p,s:x.s,pl:[[x.p,x.nm,x.cc]]}});
+  else{const G={};R.list.forEach(t=>{const x=one(t),sig=x.s.map(m=>m.k).sort().join('|'),g=G[sig]||(G[sig]={n:0,best:null,s:x.s,pl:[]});
+      g.n++;g.pl.push([x.p,x.nm,x.cc]);if(x.p&&(g.best===null||x.p<g.best)){g.best=x.p;g.s=x.s}});
+    list=Object.values(G).sort((a,b)=>b.n-a.n||(a.best||1e9)-(b.best||1e9))}
+  return TTG[key]={teams:R.teams,total:list.length,list};
+}
+function ttData(){const T=window.TEAMS||{events:{}};if(TTSRC==='online')return T.online;const e=ttEvent();return e&&(TTRAW[e.id]||TTTOP[e.id])?ttOfficial(e.id):null}
 const ttSets=g=>g.s.filter(m=>BYK[m.k]).map(m=>({k:m.k,item:m.i||'',ab:m.a||'',nat:m.nat||'',sp:null,mv:(m.m||[]).slice(0,4)}));
 const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
-function ttCard(g,i,tot){
-  const pc=g.n/tot*100,IB=typeof ITBY!=='undefined'?ITBY:{},top=ttData().list[0].n;
+const ttPl=p=>`${p[0]?ord(p[0]):'—'} ${esc(p[1])}${p[2]?` <span class="note">${esc(p[2])}</span>`:''}`;
+function ttCard(g,i,d){
+  const IB=typeof ITBY!=='undefined'?ITBY:{},st=TTSRC==='official'&&TTVIEW==='standings';
   const mons=g.s.map(m=>{const p=BYK[m.k];if(!p)return '';const it=IB[m.i];
     return `<button type="button" class="ttm" data-open="${m.k}" title="${esc(p.n)}${m.i?' @ '+esc(m.i):''}"><span class="ttim"><img src="${p.img}" alt="" loading="lazy">${it&&it.img?`<img class="ttit" src="${it.img}" alt="">`:''}</span><span class="ttn">${esc(p.m?(BYK[bkOf(p.k)]||p).n:p.n)}${p.m?`<span class="mega">${megaLbl(p).toUpperCase()}</span>`:''}</span></button>`}).join('');
   const sets=g.s.map(m=>{const p=BYK[m.k];if(!p)return '';
     return `<div class="tts"><div><b>${esc(p.n)}</b>${m.i?` <span class="note">@ ${bi('i',m.i)}</span>`:''}</div><div class="note">${[m.a&&bi('a',m.a),m.nat&&bi('n',m.nat)].filter(Boolean).join(' · ')}</div><div class="t30cs">${(m.m||[]).map(x=>`<span class="t30c">${bi('m',x)}</span>`).join('')}</div></div>`}).join('');
+  const btns=`<div class="cbtns"><button type="button" class="btn" data-ttcopy="${i}">Copy for Showdown</button><button type="button" class="btn" data-ttsave="${i}">Save to my teams</button></div>`;
+  if(st)return `<article class="ttcard"><div class="t30h"><span class="t30rk">${g.best?ord(g.best):'—'}</span><b class="ttpl">${esc(g.pl[0][1])}</b>${g.pl[0][2]?`<span class="note">${esc(g.pl[0][2])}</span>`:''}</div>
+   <div class="ttmons">${mons}</div><details class="ttd"><summary>Sets</summary>${sets}${btns}</details></article>`;
+  const pc=g.n/d.teams*100,top=d.list[0].n;
   const best=g.best?(TTSRC==='online'?(g.best===1?'🏆 won an event':'best: '+ord(g.best)):(g.best===1?'🏆 winner':'best: '+ord(g.best))):'';
+  const pl=g.pl?`<details class="ttd"><summary>${g.pl.length>1?'Players ('+g.pl.length+')':'Player'}</summary><div class="ttpls">${g.pl.slice().sort((a,b)=>(a[0]||1e9)-(b[0]||1e9)).map(p=>`<div>${ttPl(p)}</div>`).join('')}</div></details>`:'';
   return `<article class="ttcard"><div class="t30h"><span class="t30rk">#${i+1}</span><div class="t30bar"><i style="width:${Math.max(3,g.n/top*100)}%"></i></div><b class="t30u">${pc>=1?pc.toFixed(1):pc.toFixed(2)}%</b></div>
    <div class="ttmeta note">${g.n} team${g.n>1?'s':''}${best?' · '+best:''}${g.w!=null&&(g.w+g.l)?` · ${Math.round(g.w/(g.w+g.l)*100)}% games won`:''}</div>
-   <div class="ttmons">${mons}</div>
-   <details class="ttd"><summary>Sets${g.best?' · from the best-placed copy':''}</summary>${sets}
-    <div class="cbtns"><button type="button" class="btn" data-ttcopy="${i}">Copy for Showdown</button><button type="button" class="btn" data-ttsave="${i}">Save to my teams</button></div></details></article>`;
+   <div class="ttmons">${mons}</div>${pl}
+   <details class="ttd"><summary>Sets${g.n>1&&g.best?' · from the best-placed copy':''}</summary>${sets}${btns}</details></article>`;
 }
 function renderTT(){
   const el=$('#tt');if(!window.TEAMS){el.innerHTML='<p class="note">Loading teams…</p>';return ttLoad(renderTT)}
-  const d=ttData(),evs=ttEvs(),e=evs.find(x=>x.id===TTEV);
+  const evs=ttEvs(),e=TTSRC==='official'?ttEvent():null;
+  if(e&&!TTRAW[e.id]&&!TTTOP[e.id]){el.innerHTML='<p class="note">Loading teams…</p>';const id=e.id;
+    ttGet('teams/'+id+'-top.json',j=>{TTTOP[id]=j;if(TTEV===id&&TTSRC==='official')renderTT()});return}
+  const d=ttData(),st=TTSRC==='official'&&TTVIEW==='standings';
   const seg=`<div class="seg ttseg" role="group"><button type="button" data-ttsrc="online" aria-pressed="${TTSRC==='online'}">Online</button><button type="button" data-ttsrc="official" aria-pressed="${TTSRC==='official'}">Official</button></div>`;
   const pick=TTSRC==='official'&&evs.length?`<div class="field"><label for="ttEv">Event</label><select id="ttEv">${evs.map(x=>`<option value="${x.id}"${x.id===TTEV?' selected':''}>${esc(evShort(x))} · ${regLbl(x.reg).slice(4)} · ${x.date}</option>`).join('')}</select></div>`:'';
-  const note=!d?'No team data yet.':TTSRC==='online'?`${d.teams.toLocaleString('en')} teams from ${d.events} Limitless tournaments (25+ players), ${regLbl(d.reg)}, up to ${d.date}.`:`${d.teams.toLocaleString('en')} Masters teams at ${esc(e?e.name:TTEV)} (${regLbl(e?e.reg:'')}), from the RK9 team lists.`;
-  el.innerHTML=`<div class="t30top"><div><h3 class="h" style="margin:0">Most-played teams</h3><p class="note" style="margin:4px 0 0">${note}</p></div><div class="row">${seg}${pick}</div></div>
-   <p class="note">Teams with the same 6 Pokémon count as one (Mega form from the Mega Stone; sets may differ). % = share of all teams. Tap a Pokémon for its card; open Sets to copy or save the team.</p>
-   <div class="ttgrid">${d?d.list.map((g,i)=>ttCard(g,i,d.teams)).join(''):''}</div>`;
+  const view=TTSRC==='official'?`<div class="seg ttseg" role="group"><button type="button" data-ttview="groups" aria-pressed="${!st}">Most played</button><button type="button" data-ttview="standings" aria-pressed="${st}">Standings</button></div>`:'';
+  const note=!d?'No team data yet.':TTSRC==='online'?`${d.teams.toLocaleString('en')} teams from ${d.events} Limitless tournaments (25+ players), ${regLbl(d.reg)}, up to ${d.date}.`:`All ${d.teams.toLocaleString('en')} Masters teams at ${esc(e?e.name:TTEV)} (${regLbl(e?e.reg:'')}), from the RK9 team lists${st?'':` · ${d.total.toLocaleString('en')} different teams`}.`;
+  const help=st?'Every team in order of final standing. Tap a Pokémon for its card; open Sets to copy or save the team.':'Teams with the same 6 Pokémon count as one (Mega form from the Mega Stone; sets may differ). % = share of all teams. Tap a Pokémon for its card; open Sets to copy or save the team.';
+  const L=d?d.list:[],tot=d?d.total||L.length:0,more=tot>TTLIM?`<button type="button" class="btn ttmore" data-ttmore>Show more (${(tot-TTLIM).toLocaleString('en')} left)</button>`:'';
+  el.innerHTML=`<div class="t30top"><div><h3 class="h" style="margin:0">${st?'Teams by standing':'Most-played teams'}</h3><p class="note" style="margin:4px 0 0">${note}</p></div><div class="row">${seg}${pick}${view}</div></div>
+   <p class="note">${help}</p>
+   <div class="ttgrid">${L.slice(0,TTLIM).map((g,i)=>ttCard(g,i,d)).join('')}</div>${more}`;
 }
 function ttMode(on){
   TTON=on;$('#tab-dex').classList.toggle('tton',on);$('#ttBtn').setAttribute('aria-pressed',on);$('#tt').classList.toggle('hide',!on);
@@ -1369,15 +1399,20 @@ function ttMode(on){
 }
 $('#ttBtn').addEventListener('click',()=>ttMode(!TTON));
 $('#t30Btn').addEventListener('click',()=>{if(TTON&&T30ON){TTON=false;$('#tab-dex').classList.remove('tton');$('#ttBtn').setAttribute('aria-pressed',false);$('#tt').classList.add('hide')}});
-$('#tt').addEventListener('change',e=>{if(e.target.id==='ttEv'){TTEV=e.target.value;renderTT()}});
+$('#tt').addEventListener('change',e=>{if(e.target.id==='ttEv'){TTEV=e.target.value;TTLIM=50;renderTT()}});
 $('#tt').addEventListener('click',e=>{
-  const s=e.target.closest('[data-ttsrc]');if(s){TTSRC=s.dataset.ttsrc;renderTT();return}
+  const s=e.target.closest('[data-ttsrc]');if(s){TTSRC=s.dataset.ttsrc;TTLIM=50;renderTT();return}
+  const w=e.target.closest('[data-ttview]');if(w){TTVIEW=w.dataset.ttview;TTLIM=50;renderTT();return}
+  const mb=e.target.closest('[data-ttmore]');
+  if(mb){const y=scrollY,go=()=>{TTLIM+=50;renderTT();scrollTo(0,y)},d=ttData();
+    if(d&&d.part){const id=TTEV;mb.disabled=true;mb.textContent='Loading all teams…';ttGet('teams/'+id+'.json',j=>{TTRAW[id]=j;if(TTEV===id&&TTSRC==='official')go()})}else go();return}
   const c=e.target.closest('[data-ttcopy]');
   if(c){const t=ttSets(ttData().list[+c.dataset.ttcopy]).map(exportObj).join('\n\n'),done=m=>{c.textContent=m};
     const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();
     if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>done('Copied ✓')).catch(()=>done(ok?'Copied ✓':'Copy failed'));else done(ok?'Copied ✓':'Copy failed');return}
   const v=e.target.closest('[data-ttsave]');
-  if(v){const i=+v.dataset.ttsave,ev=ttEvs().find(x=>x.id===TTEV);saveTeam(ttSets(ttData().list[i]),(TTSRC==='online'?'Online':evShort(ev||{name:TTEV}))+' #'+(i+1));if(DONE.teams)renderTeams();v.textContent='Saved ✓';v.disabled=true;return}
+  if(v){const i=+v.dataset.ttsave,g=ttData().list[i],ev=ttEvs().find(x=>x.id===TTEV),src=TTSRC==='online'?'Online':evShort(ev||{name:TTEV});
+    saveTeam(ttSets(g),TTSRC==='official'&&TTVIEW==='standings'?src+' '+(g.best?ord(g.best):'')+' '+g.pl[0][1]:src+' #'+(i+1));if(DONE.teams)renderTeams();v.textContent='Saved ✓';v.disabled=true;return}
   const o=e.target.closest('[data-open]');if(o)openCard(o.dataset.open);
 });
 
