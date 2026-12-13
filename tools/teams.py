@@ -109,6 +109,8 @@ def online():
     today = datetime.datetime.now(datetime.timezone.utc).date()
     start = today - datetime.timedelta(days=30)
     reg_start = {'regmd': datetime.date(2026, 12, 3)}.get(CURREG)
+    if not reg_start:
+        print(f'WARNING: no start date for {CURREG} in reg_start (teams.py online): teams from the previous regulation may be mixed in. Add it.')
     if reg_start and reg_start > start:
         start = reg_start
     tours, page = [], 1
@@ -172,7 +174,7 @@ def official(path):
         L = []
         for p, name, cc, s in ev['list']:
             team = []
-            for mon in s.split(';'):
+            for mon in s.replace('’', "'").split(';'):  # RK9 writes King’s Shield / King’s Rock
                 nm, it, ab, nat, mv = (mon.split('|') + [''] * 5)[:5]
                 team.append([mon_key(nm, it), it, ab, nat, [x for x in mv.split('/') if x][:4]])
             if None in (m[0] for m in team):

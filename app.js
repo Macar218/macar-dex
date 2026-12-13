@@ -195,18 +195,27 @@ const formOk=(p,m)=>m==='all'||(m==='meta'?inMeta(p):0)||(m==='fav'?FAV.has(p.m?
 
 /* ---------- TABS ---------- */
 const EMBEDT=['dex','items','abilities','moves','types','natures'];
-function showTab(id){
+/* Back button / gesture (Android, desktop browser): each tab is a history entry and an open modal is one more,
+   so Back closes the modal first, then goes to the previous tab. Not in embed (an iframe shares the parent's history). */
+let CURTAB='',NAVBACK=false;const TABY={};
+try{history.scrollRestoration='manual'}catch(e){}
+function navTo(id,pop){
+  if(pop)return;const st={t:id};
+  try{if(window.EMBED||!CURTAB||id===CURTAB||(history.state&&history.state.m))history.replaceState(st,'','#'+id);else history.pushState(st,'','#'+id)}catch(e){}
+}
+function showTab(id,pop){
   if(window.EMBED&&!EMBEDT.includes(id))id='dex';
+  if(CURTAB)TABY[CURTAB]=scrollY;
   {const f=document.querySelector('.dev .rotom');if(f){f.classList.remove('hi');void f.offsetWidth;f.classList.add('hi')}}
   $$('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));
   const more=$('#tabs [data-more]');more.setAttribute('aria-selected',['types','abilities','natures','moves','items','teams'].includes(id));
   $('#moreSheet').classList.add('hide');more.setAttribute('aria-expanded','false');
   TABS.forEach(t=>$('#tab-'+t).classList.toggle('hide',t!==id));
-  try{history.replaceState(null,'','#'+id)}catch(e){}
+  navTo(id,pop);CURTAB=id;
   if(id==='home')renderHome();else ensure(id);
   if(id==='teams'&&DONE.teams&&window.renderTeams)renderTeams();
-  if(id==='speed')scrollLadder();
-  window.scrollTo(0,0);
+  if(id==='speed'&&!pop)scrollLadder();
+  window.scrollTo(0,pop&&TABY[id]||0);
 }
 $('#tabs').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -1252,6 +1261,20 @@ syncSP();
 $('#pA').innerHTML='<option value="">Any ability</option>'+Object.keys(HOLD).sort().map(k=>`<option>${esc(k)}</option>`).join('');
 renderCards();
 (function(){const h=location.hash.slice(1);showTab(TABS.includes(h)?h:'home')})();
+if(!window.EMBED){
+  const M=$('#modal');
+  /* modal shown -> add a history entry; hidden by the app (Close, swipe, Escape...) -> drop that entry */
+  new MutationObserver(()=>{const open=!M.classList.contains('hide'),st=history.state||{};
+    try{if(open&&!st.m)history.pushState({t:CURTAB,m:1},'','#'+CURTAB);else if(!open&&st.m){NAVBACK=true;history.back()}}catch(e){}
+  }).observe(M,{attributes:true,attributeFilter:['class']});
+  addEventListener('popstate',e=>{
+    if(NAVBACK){NAVBACK=false;return}
+    const st=e.state||{},open=!M.classList.contains('hide');
+    if(open&&!st.m){if(typeof closeCard==='function')closeCard();M.classList.add('hide')}
+    const id=st.t||location.hash.slice(1);
+    if(TABS.includes(id)&&id!==CURTAB)showTab(id,true);
+  });
+}
 
 $('#pSrc').value=SRCK;renderEvPick();
 function applySrc(){U=USAGES[SRCK]||{};POOL=poolFor();poolCount();if(typeof QZ!=='undefined'&&QZ.view==='menu'&&!$('#tab-quiz').classList.contains('hide'))renderQMenu();const n=$('#srcNote');if(n)n.textContent=(SRC[SRCK].sample||'')+' · '+(SRC[SRCK].note||'');const f=$('#fOff');if(f)f.style.display=SRCK==='official'?'':'none'}

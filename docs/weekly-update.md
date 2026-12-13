@@ -69,9 +69,9 @@ Al meter los Pokémon, habilidades, movimientos y objetos de la regulación nuev
 3. Mapear a claves; anotar descartes.
 4. Regenerar `meta.js` conservando KEYS y EVENTS previos.
 4b. Equipos: `python -I tools/teams.py online`; si hubo evento oficial nuevo, también sus equipos desde RK9 (ver "Equipos más jugados"); después `python -I tools/teams.py build`.
-5. Validar que cada archivo parsea como JavaScript y que el top 5 de cada fuente es coherente.
+5. Validar: `node tools/check_data.js` tiene que acabar en `OK` (comprueba que todo parsea y que cada clave, movimiento, objeto, habilidad, evento y equipo existe; si lista problemas, no hacer commit). Comprobar además que el top 5 de cada fuente es coherente con la semana anterior. Si `teams.py` avisa de `UNKNOWN forms` o `WARNING: no start date`, decirlo en el resumen.
 6. (Eliminado: ya no se publica en el artefacto.)
-7. Commit en `main` de este repositorio con mensaje `Weekly data update AAAA-MM-DD` y push. Si no hubo cambios, no hacer commit. No tocar `index.html`, `app.js`, `calcui.js`, `smogcalc.js`, `sw.js`, `manifest.webmanifest` ni los iconos.
+7. Commit en `main` de este repositorio con mensaje `Weekly data update AAAA-MM-DD` y push. Si no hubo cambios, no hacer commit. Se pueden tocar los datos (`meta.js`, `sets.js`, `items.js`, `teams.js`, `teams/`, `tools/teams-data/online.json`). No tocar `index.html`, `app.js`, `calcui.js`, `smogcalc.js`, `sw.js`, `manifest.webmanifest` ni los iconos.
 8. Resumir a Arturo en español.
 
 ## Notas

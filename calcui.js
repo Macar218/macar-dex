@@ -68,10 +68,20 @@ function applyPreset(i,ix){
 function autoField(ab){if(WEATHER_AB[ab])CS.f.w=WEATHER_AB[ab];if(TERRAIN_AB[ab])CS.f.t=TERRAIN_AB[ab]}
 
 /* ---- engine objects ---- */
+/* A form the Champions engine does not have yet (Porygon-Z in the Reg M-D build): give it our Dex stats and types,
+   and the rest (weight, etc.) from the gen 9 data, instead of crashing the calc. */
+const CSTK=['hp','atk','def','spa','spd','spe'],COV={};
+function calcOverride(p){
+  const id=SC.toID(calcName(p));if(CG.species.get(id))return null;
+  if(!COV[id]){let g={};try{g=SC.Generations.get(9).species.get(id)||{}}catch(e){}
+    COV[id]=Object.assign({weightkg:50},g,{name:calcName(p),types:p.t.slice(),baseStats:Object.fromEntries(CSTK.map((k,j)=>[k,p.b[j]]))})}
+  return COV[id];
+}
 function mkPoke(i){
   const s=CS.p[i],p=BYK[s.k];
   const evs={},boosts={};ST6.forEach((t,j)=>{evs[t]=s.sp[j];if(j)boosts[t]=s.bo[j]});
   const o={level:50,nature:s.nat,ability:s.ab,abilityOn:s.abOn,item:s.item||undefined,evs,boosts,status:s.st||'',alliesFainted:s.af||0};
+  const ov=calcOverride(p);if(ov)o.overrides=ov;
   const pk=new SC.Pokemon(CG,calcName(p),o);
   if(s.hp<100){pk.originalCurHP=Math.max(1,Math.floor(pk.maxHP()*s.hp/100))}
   return pk;
