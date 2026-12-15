@@ -29,7 +29,7 @@ let CS=null;
 function saveCS(){try{localStorage.setItem('vgcCalc',JSON.stringify(CS))}catch(e){}}
 function presetsOf(k){
   const p=BYK[k],c=CSETS[k],L=[];
-  if(c&&c.s&&c.s.length)c.s.forEach((s,i)=>L.push({lab:`Ladder #${i+1}: ${s[0]} ${s[1].join('/')} · ${s[2]}%`,nat:s[0],sp:s[1].slice(),item:c.i[0]?c.i[0][0]:''}));
+  if(c&&c.s&&c.s.length)c.s.forEach((s,i)=>L.push({lab:`${c.f==='sg'||c.fs==='sg'?'Singles':'Ladder'} #${i+1}: ${s[0]} ${s[1].join('/')} · ${s[2]}%`,nat:s[0],sp:s[1].slice(),item:c.i[0]?c.i[0][0]:''}));
   const phys=p.b[1]>=p.b[3];
   L.push({lab:'Generic attacker: '+(phys?'Adamant 2/32/0/0/0/32':'Modest 2/0/0/32/0/32'),nat:phys?'Adamant':'Modest',sp:phys?[2,32,0,0,0,32]:[2,0,0,32,0,32],item:''});
   L.push({lab:'Generic bulky: '+(phys?'Brave':'Quiet')+' 32 HP / 32 '+(phys?'Atk':'SpA')+' / 2 Def',nat:phys?'Brave':'Quiet',sp:phys?[32,32,2,0,0,0]:[32,0,2,32,0,0],item:''});

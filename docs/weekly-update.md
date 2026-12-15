@@ -28,7 +28,7 @@ Hasta el 18 nov 2026 el artefacto era la fuente de verdad. Desde que Arturo edit
 ## sets.js
 - `window.SETS` = `{clave:{a:[[habilidad,%]…], m:[[movimiento,%]…], t:[[claveCompañero,%]…]}}`. Habilidades (todas, hasta 3), movimientos (top 8) y compañeros (top 6).
 - Origen: Smogon moveset del mes, `https://www.smogon.com/stats/<AAAA-MM>/moveset/gen9championsvgc2026regmc-1760.txt` (~613k caracteres). Se leyó con WebFetch en trozos de 100.000 (offset 0, 100000 … 600000) con prompt que devuelva una línea por Pokémon `Nombre|A:…|M:…|T:…`. curl daba 403. El resumidor corta bloques en los límites: el bloque siguiente empieza como "Unknown" y es la continuación del anterior; asignarlo al último Pokémon del bloque anterior.
-- Cobertura: 277 de 343 formas. La app muestra aviso si no hay datos.
+- Desde el 2026-12-15 lo genera `tools/ladder_sets.js` (chaos de Smogon, no el moveset): todas las formas, hasta 12 movimientos, 5 objetos y 6 repartos. `f` dice de dónde sale: sin `f` = ladder VGC 1760+; `low` = ladder VGC de todos los niveles; `on` = torneos online de la regulación actual (`n` = listas); `sg` = individuales de Champions; `form` = datos de otra forma (`of`). En `CSETS`, `fs:"sg"` = los repartos son de individuales (las listas de torneo no traen SP) y `nat` = naturalezas de las listas.
 
 ## items.js
 - `window.ITEMS` = 166 objetos de Champions `{n, es, d (EN), dEs (ES), mega, cat, img, u:[[claveUsuario,%]…]}`. **No tocar** salvo el campo `u`.
@@ -65,10 +65,11 @@ Al meter los Pokémon, habilidades, movimientos y objetos de la regulación nuev
 
 ## Pasos de cada ejecución
 1. Leer showdown y online; eventos oficiales nuevos.
-2. Si hay mes nuevo de Smogon: releer moveset y regenerar `sets.js` y `CSETS` + `u` de `items.js`.
+2. (Sets: ver 4c. Ya no se lee el moveset a mano.)
 3. Mapear a claves; anotar descartes.
 4. Regenerar `meta.js` conservando KEYS y EVENTS previos.
 4b. Equipos: `python -I tools/teams.py online`; si hubo evento oficial nuevo, también sus equipos desde RK9 (ver "Equipos más jugados"); después `python -I tools/teams.py build`.
+4c. Sets de todas las formas: **todas las semanas**, después de `teams.py online`, `node tools/ladder_sets.js`. Escribe `sets.js` y, en `items.js`, `CSETS` y `u`, con el mes más nuevo de Smogon (lo busca solo) y los torneos online. Si falla, no escribe nada. Tiene que decir 375/375 formas (o las que haya en data.js). Los usa también la calculadora de Macar Showdown.
 5. Validar: `node tools/check_data.js` tiene que acabar en `OK` (comprueba que todo parsea y que cada clave, movimiento, objeto, habilidad, evento y equipo existe; si lista problemas, no hacer commit). Comprobar además que el top 5 de cada fuente es coherente con la semana anterior. Si `teams.py` avisa de `UNKNOWN forms` o `WARNING: no start date`, decirlo en el resumen.
 6. (Eliminado: ya no se publica en el artefacto.)
 7. Commit en `main` de este repositorio con mensaje `Weekly data update AAAA-MM-DD` y push. Si no hubo cambios, no hacer commit. Se pueden tocar los datos (`meta.js`, `sets.js`, `items.js`, `teams.js`, `teams/`, `tools/teams-data/online.json`). No tocar `index.html`, `app.js`, `calcui.js`, `smogcalc.js`, `sw.js`, `manifest.webmanifest` ni los iconos.
@@ -95,3 +96,4 @@ Al meter los Pokémon, habilidades, movimientos y objetos de la regulación nuev
 - 2026-12-09 (automática): Showdown pasa a nov 2026 (Reg M-C, 1.063.949 combates 1760+; top 5: Sneasler, Kingambit, Rillaboom, Incineroar, Basculegion): regenerados sets.js (281 formas) y CSETS/`u` de items.js, ahora leyendo los .txt de Smogon con curl y un parser propio en vez de WebFetch (reproduce octubre igual salvo Leftovers en Torterra, que antes faltaba). Las Megapiedras sin datos de ladder (Heatranite, Latiasite, Latiosite, Tatsugirinite) conservan su `u`. Oficial: añadido 2027 Las Vegas Regional (LVG, 2026-12-04, regmc, 984 equipos, 172 Pokémon) y Stuttgart pasa a datos de MunchStats (mismas cifras que RK9, sin `src`). Online sin cambios: M-D solo tiene 21 torneos y su top incluye Heatran y Regidrago, que no están en KEYS (faltan las 32 formas nuevas de M-D); se queda M-C (hasta 2026-11-29). RK9: nada jugado pendiente. Sin descartes.
 - 2026-12-09 (manual): online pasa a Reg M-D (21 eventos Limitless, 2.270 equipos, hasta 2026-12-08; 237 Pokémon; top 5: Rillaboom 62 %, Sneasler 35,4 %, Heatran 31,5 %, Whimsicott 29,1 %, Regidrago 25,9 %). Añadidas antes a KEYS las 32 formas de M-D. Descarte: Girafarig (0,1 %, no está en Champions).
 - 2026-12-14 (automática): online actualizado (Reg M-D, 36 eventos Limitless, 2.891 equipos, hasta 2026-12-13; 227 Pokémon; top 5: Rillaboom 61,4 %, Sneasler 39,4 %, Heatran 31,8 %, Whimsicott 24,7 %, Primarina 24,6 %; Regidrago baja al 6.º). Showdown sigue nov 2026 (dic aún no publicado): sets.js e items.js sin cambios. Oficial sin eventos nuevos desde Las Vegas (RK9: nada jugado pendiente). teams.js no se regeneró (fuera del alcance de la tarea programada). Sin descartes.
+- 2026-12-15 (manual): `sets.js` y `CSETS` pasan a generarse con `tools/ladder_sets.js` y cubren las 375 formas (antes 281), con las novedades de M-D sacadas de los torneos online (70 eventos, 4.763 equipos). Lo que ya había no cambia. La ficha de la Dex enseña también objetos y repartos, y de dónde salen.

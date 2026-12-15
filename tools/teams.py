@@ -156,6 +156,27 @@ def online():
                      'a': m.get('ability'), 'm': m.get('attacks') or [], 'nat': m.get('nature')} for m in s['decklist']]
             rec = s.get('record') or {}
             raw.append({'p': s.get('placing'), 'w': rec.get('wins', 0), 'l': rec.get('losses', 0), 'team': team})
+    # Tally per form for tools/ladder_sets.js (forms the ladder does not have yet)
+    T = {}
+    for t in raw:
+        ks = [m['k'] for m in t['team'] if m['k']]
+        for m in t['team']:
+            if not m['k']:
+                continue
+            x = T.setdefault(m['k'], {'n': 0, 'a': {}, 'i': {}, 'nat': {}, 'm': {}, 't': {}})
+            x['n'] += 1
+            for f in ('a', 'i', 'nat'):
+                if m[f]:
+                    x[f][m[f]] = x[f].get(m[f], 0) + 1
+            for v in set(m['m']):
+                x['m'][v] = x['m'].get(v, 0) + 1
+            for v in set(ks) - {m['k']}:
+                x['t'][v] = x['t'].get(v, 0) + 1
+    for x in T.values():
+        for f in ('a', 'i', 'nat', 'm', 't'):
+            x[f] = list(x[f].items())
+    os.makedirs(os.path.join(DATA, 'cache'), exist_ok=True)
+    json.dump({'reg': CURREG, 'date': last, 'teams': len(raw), 'sets': T}, open(os.path.join(DATA, 'cache', 'online-sets.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     res = {'reg': CURREG, 'date': last, 'events': used, 'teams': len(raw), 'list': group(raw)}
     os.makedirs(DATA, exist_ok=True)
     json.dump(res, open(os.path.join(DATA, 'online.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

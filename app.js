@@ -338,12 +338,20 @@ function matchupsBlock(p){
 }
 function spSwitch(){return `<label class="spf"><span>Stats</span><select class="spsel-s"><option value="0"${SPON?'':' selected'}>No SP</option><option value="1"${SPON?' selected':''}>32 SP</option></select></label>`}
 function megaLbl(f){if(!f.m)return 'Base';const m=f.n.match(/Mega-([XYZ])$/);return m?'Mega '+m[1]:'Mega'}
+/* Where the sets of a form come from (marks written by tools/ladder_sets.js) */
+function setsSrc(s,c){
+  const ld=(SRC.showdown||{}).date||'',few=s&&s.n&&s.n<20?` Only ${s.n} ${s.n===1?'list':'lists'}: take it with care.`:'';
+  const t={low:`Smogon VGC ladder, ${ld}, every rating (too rare for 1760+).`,on:`Online tournaments of the current regulation${s&&s.n?` (${s.n} lists)`:''}.`,sg:`Champions singles ladders, ${ld}: nobody brings it in VGC.`,form:`Data of ${((P.find(x=>x.k===(s||c||{}).of)||{}).n)||'another form'}.`}[(s||c||{}).f]||`Smogon VGC ladder, ${ld}, 1760+.`;
+  return t+(c&&c.fs==='sg'&&c.s.length?' Team lists show no SP: spreads are from singles.':'')+few;
+}
 function setsBlock(p,base){
   const S=(window.SETS||{}),s=S[p.k]||S[base];
   if(!s)return '<p class="note" style="margin-top:14px">No set data for this Pokémon (under the Smogon usage cut-off).</p>';
   const bars=L=>L.map(([n,v])=>`<div class="sr"><span>${esc(n)}</span><div class="tr"><i style="width:${Math.min(100,v)}%"></i></div><b>${v>=1?Math.round(v)+'%':'<1%'}</b></div>`).join('');
+  const C=(window.CSETS||{}),c=C[p.k]||C[base]||{i:[],s:[]};
+  const sp=c.s.map(([n,v,pc])=>`<div class="t30sp"><b>${bi('n',n)}</b><span>${spStr(v)}</span><i>${pc>=1?Math.round(pc)+'%':'<1%'}</i></div>`).join('')||(c.nat?bars(c.nat):'');
   const tm=s.t.map(([k,v])=>{const q=P.find(x=>x.k===k);return q?`<button class="tmc" data-tm="${k}"><img src="${q.img}" alt=""><span>${esc(q.n)}</span><b>${Math.round(v)}%</b></button>`:''}).join('');
-  return `<div class="setsb"><h3 class="h" style="margin:0 0 8px">Abilities · % of sets</h3>${bars(s.a)}<h3 class="h" style="margin:14px 0 8px">Moves · % of sets</h3>${bars(s.m)}<h3 class="h" style="margin:14px 0 8px">Usual teammates · % of teams</h3><div class="tmg">${tm}</div><p class="note" style="margin:8px 0 0;font-size:11.5px">Source: Smogon monthly stats (Reg M-C, 1760+). Moves add up to more than 100% because each set has four.</p></div>`;
+  return `<div class="setsb"><h3 class="h" style="margin:0 0 8px">Abilities · % of sets</h3>${bars(s.a)}<h3 class="h" style="margin:14px 0 8px">Moves · % of sets</h3>${bars(s.m)}${c.i.length?`<h3 class="h" style="margin:14px 0 8px">Items · % of sets</h3>${bars(c.i)}`:''}${sp?`<h3 class="h" style="margin:14px 0 8px">${c.s.length?'Spreads (SP)':'Natures'} · % of sets</h3>${sp}`:''}${tm?`<h3 class="h" style="margin:14px 0 8px">Usual teammates · % of teams</h3><div class="tmg">${tm}</div>`:''}<p class="note" style="margin:8px 0 0;font-size:11.5px">${esc(setsSrc(s,c))} Moves add up to more than 100% because each set has four.</p></div>`;
 }
 function openCard(k,base){
   const p=P.find(x=>x.k===k);if(!p)return;

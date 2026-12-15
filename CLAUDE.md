@@ -17,7 +17,7 @@ Study app for Pokémon Champions VGC (Reg M-D, Level 50). Plain static site, no 
 | `es.js` | Spanish names and descriptions for abilities, moves, natures | rarely |
 | `items.js` | `window.ITEMS` (178 items, EN/ES desc, sprite, `u` users) + `window.CSETS` (ladder item/spread per form) | weekly (CSETS and `u` only) |
 | `meta.js` | Usage: `SRC`, `USAGES` (showdown/online), `EVENTS` (official Regionals), `KEYS`, `CURREG` | weekly |
-| `sets.js` | `window.SETS`: abilities / moves / teammates per form from Smogon | weekly (new Smogon month) |
+| `sets.js` | `window.SETS`: abilities / moves / teammates of every form, written by `tools/ladder_sets.js` (with `CSETS` and `u` of `items.js`). `f` marks where they come from (see the header of the script); `setsSrc` in `app.js` says it. Macar Showdown reads both files | weekly |
 | `sw.js` | Service worker: network-first (fresh files when online), cache fallback (offline). No version bump needed | rarely |
 | `manifest.webmanifest`, `icon-*.png` | PWA install | rarely |
 
